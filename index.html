@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sam — Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a1f16;
+    --panel: #0f2a1e;
+    --panel-2: #123322;
+    --copper: #c97c3d;
+    --copper-bright: #e2934f;
+    --ink: #e7e2d3;
+    --ink-dim: #92a79a;
+    --signal: #e4b94d;
+    --line: #2c4a3b;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(231,226,211,0.05) 1px, transparent 1.6px) 0 0/28px 28px,
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height:1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a{ color: var(--copper-bright); }
+  a:focus-visible, button:focus-visible{ outline: 2px solid var(--signal); outline-offset: 3px; }
+
+  .wrap{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  /* ---------- NAV ---------- */
+  header{
+    position: sticky; top:0; z-index: 20;
+    background: rgba(10,31,22,0.86);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+  .nav .mark{ color: var(--ink); font-weight:700; letter-spacing:0.02em; }
+  .nav .mark span{ color: var(--copper-bright); }
+  .nav ul{ list-style:none; display:flex; gap:22px; margin:0; padding:0; }
+  .nav a{ color: var(--ink-dim); text-decoration:none; position:relative; padding-bottom:2px; }
+  .nav a:hover{ color: var(--signal); }
+  .nav a.active{ color: var(--copper-bright); }
+  .nav a.active::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:-4px;
+    height:2px; background: var(--copper-bright);
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position: relative;
+    padding: 84px 0 70px;
+    overflow: hidden;
+  }
+  .hero-traces{
+    position:absolute; inset:0; width:100%; height:100%;
+    opacity: 0.55;
+    pointer-events:none;
+  }
+  .hero-traces path{
+    fill:none; stroke: var(--line); stroke-width:1.5;
+  }
+  .hero-traces .lit{
+    stroke: var(--copper);
+    stroke-dasharray: 400;
+    stroke-dashoffset: 400;
+    animation: draw 2.4s ease-out forwards;
+  }
+  .hero-traces circle{ fill: var(--panel-2); stroke: var(--copper); stroke-width:1.5; }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+
+  .hero-inner{ position:relative; }
+  .kicker{
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--ink-dim);
+    display:flex; align-items:center; gap:10px;
+    margin-bottom: 18px;
+  }
+  .kicker .dot{
+    width:8px; height:8px; border-radius:50%;
+    background: var(--signal);
+    box-shadow: 0 0 8px 1px var(--signal);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:0.35; } }
+
+  h1.title{
+    font-family: var(--font-mono);
+    font-weight:700;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    line-height:1.05;
+    margin: 0 0 20px;
+    color: var(--ink);
+    text-shadow: 0 2px 20px rgba(5,11,8,0.9), 0 1px 3px rgba(5,11,8,0.9);
+    opacity:0;
+    animation: flicker-in 1.6s steps(1) 0.3s forwards;
+  }
+  @keyframes flicker-in{
+    0%{ opacity:0; }
+    8%{ opacity:1; }
+    12%{ opacity:0.2; }
+    20%{ opacity:1; }
+    24%{ opacity:0.3; }
+    30%{ opacity:1; }
+  }
+
+  .tagline{
+    max-width: 46ch;
+    font-size: 1.15rem;
+    color: var(--ink-dim);
+  }
+
+  .power-toggle{
+    display:inline-flex; align-items:center; gap:10px;
+    margin-bottom: 22px;
+    background:none; border:none; padding:0; cursor:pointer;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--ink-dim);
+  }
+  .power-toggle .switch{
+    width:40px; height:20px; border-radius:10px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    position:relative;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .power-toggle .switch::after{
+    content:"";
+    position:absolute; top:2px; left:2px;
+    width:14px; height:14px; border-radius:50%;
+    background: var(--ink-dim);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  body.powered .power-toggle .switch{ border-color: var(--signal); }
+  body.powered .power-toggle .switch::after{
+    transform: translateX(20px);
+    background: var(--signal);
+    box-shadow: 0 0 6px 1px var(--signal);
+  }
+  body.powered .power-toggle .label{ color: var(--signal); }
+  .hero-traces .spare{ stroke: var(--line); transition: stroke 0.4s ease; }
+  body.powered .hero-traces .spare{ stroke: var(--copper); }
+  body.powered .kicker .dot{ animation-duration: 0.9s; }
+
+  .hero-traces .flow{
+    stroke: var(--signal);
+    stroke-width: 2;
+    stroke-dasharray: 6 22;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    animation: flow 1.6s linear infinite;
+  }
+  body.powered .hero-traces .flow{ opacity: 0.9; }
+  @keyframes flow{ to{ stroke-dashoffset: -280; } }
+
+  .spotlight{
+    position:absolute; inset:0;
+    background: radial-gradient(circle 160px at var(--mx,50%) var(--my,20%), rgba(226,147,79,0.10), transparent 70%);
+    mix-blend-mode: screen;
+    pointer-events:none;
+    transition: opacity 0.3s ease;
+    opacity:0;
+  }
+  .hero:hover .spotlight{ opacity:1; }
+
+  .trace-divider path{ transition: stroke 0.5s ease; }
+  .trace-divider circle{ transition: fill 0.5s ease, stroke 0.5s ease; }
+  body.powered .trace-divider.lit path{ stroke: var(--copper); }
+  body.powered .trace-divider.lit circle{ fill: var(--panel-2); stroke: var(--copper); }
+
+  .trace-divider.seen path{ animation: spark-through 1s ease; }
+  .trace-divider.seen circle{ animation: spark-through-fill 1s ease; }
+  @keyframes spark-through{ 0%{ stroke: var(--line); } 35%{ stroke: var(--copper); } 100%{ stroke: var(--line); } }
+  @keyframes spark-through-fill{ 0%{ stroke: var(--line); fill: var(--bg); } 35%{ stroke: var(--copper); fill: var(--panel-2); } 100%{ stroke: var(--line); fill: var(--bg); } }
+
+  .ic.seen{ animation: surge 0.7s ease; }
+  @keyframes surge{
+    0%{ border-color: var(--line); box-shadow: none; }
+    35%{ border-color: var(--copper); box-shadow: 0 0 0 3px rgba(201,124,61,0.18); }
+    100%{ border-color: var(--line); box-shadow: none; }
+  }
+
+  .boot-overlay{
+    position: fixed; inset:0; z-index: 100;
+    background: #050b08;
+    display:flex; align-items:center; justify-content:center;
+    padding: 40px;
+    opacity: 1;
+    transition: opacity 0.6s ease;
+  }
+  .boot-overlay.hidden{ opacity:0; pointer-events:none; }
+  .boot-overlay[hidden]{ display:none; }
+  .boot-log{
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    color: var(--signal);
+    max-width: 520px;
+    width:100%;
+  }
+  .boot-log div{
+    opacity:0;
+    margin-bottom: 6px;
+    animation: boot-line-in 0.15s ease forwards;
+  }
+  .boot-log .ok{ color: var(--copper-bright); }
+  .boot-log .cursor{
+    display:inline-block; width:8px; height:14px;
+    background: var(--signal);
+    vertical-align: -2px;
+    animation: pulse 0.9s steps(1) infinite;
+  }
+  @keyframes boot-line-in{ to{ opacity:1; } }
+
+  /* ---------- CONSOLE ---------- */
+  .console-tab{
+    position: fixed; right: 22px; bottom: 22px; z-index: 40;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-dim);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .console-tab:hover{ border-color: var(--copper); color: var(--signal); }
+  .console-tab kbd{
+    font-family: inherit;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 0 5px;
+    margin-left: 6px;
+  }
+
+  .console{
+    position: fixed; right: 22px; bottom: 22px; z-index: 50;
+    width: min(420px, calc(100vw - 44px));
+    background: #071b13;
+    border: 1px solid var(--copper);
+    border-radius: 6px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    overflow: hidden;
+    transform: translateY(12px) scale(0.98);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .console.open{
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .console-head{
+    display:flex; justify-content:space-between; align-items:center;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-dim);
+    font-size: 0.75rem;
+  }
+  .console-head button{
+    background:none; border:none; color: var(--ink-dim); cursor:pointer; font-family:inherit; font-size:0.9rem;
+  }
+  .console-head button:hover{ color: var(--signal); }
+  .console-out{
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 10px 12px;
+    color: var(--signal);
+  }
+  .console-out div{ margin-bottom: 5px; white-space: pre-wrap; }
+  .console-out .dim{ color: var(--ink-dim); }
+  .console-out .prompt-line{ color: var(--copper-bright); }
+  .console-input-row{
+    display:flex; align-items:center; gap:6px;
+    border-top: 1px solid var(--line);
+    padding: 8px 12px;
+  }
+  .console-input-row span{ color: var(--copper-bright); }
+  .console-input-row input{
+    flex:1;
+    background:none; border:none; outline:none;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+  }
+
+  /* ---------- SECTION SCAFFOLDING ---------- */
+  section{ padding: 56px 0; scroll-margin-top: 70px; }
+  main > section:nth-of-type(even){
+    background: linear-gradient(180deg, transparent, var(--panel) 12%, var(--panel) 88%, transparent);
+  }
+  .section-head{
+    display:flex; align-items:baseline; gap:14px;
+    margin-bottom: 30px;
+  }
+  .designator{
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--copper);
+    border: 1px solid var(--copper);
+    border-radius: 3px;
+    padding: 2px 7px;
+    line-height:1.4;
+  }
+  .section-head h2{
+    font-family: var(--font-sans);
+    font-weight:600;
+    font-size: 1.6rem;
+    margin:0;
+    color: var(--ink);
+    position: relative;
+    padding-bottom: 10px;
+  }
+  .section-head h2::after{
+    content:"";
+    position:absolute; left:0; bottom:0;
+    width: 46px; height:3px;
+    background: var(--copper);
+  }
+
+  .trace-divider{ display:block; width:100%; height:34px; }
+  .trace-divider path{ fill:none; stroke: var(--line); stroke-width:1.5; }
+  .trace-divider circle{ fill: var(--bg); stroke: var(--line); stroke-width:1.5; }
+
+  /* ---------- ABOUT ---------- */
+  .about-body{ max-width: 62ch; color: var(--ink); }
+  .about-body p{ margin: 0 0 16px; }
+  .about-body p:last-child{ margin-bottom:0; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top: 22px; }
+  .chip{
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-dim);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 5px 10px;
+    border-radius: 3px;
+  }
+
+  /* ---------- WORKBENCH GRID ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .ic{
+    position:relative;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 22px 18px 18px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .ic:hover{ border-color: var(--copper); transform: translateY(-2px); }
+  .ic:focus-visible{ outline: 2px solid var(--signal); outline-offset: 3px; }
+  .ic::before{
+    content:"";
+    position:absolute; top:10px; left:10px;
+    width:7px; height:7px; border-radius:50%;
+    background: var(--copper);
+  }
+  .ic .pins{
+    position:absolute; top:0; left:22px; right:22px; height:4px;
+    display:flex; justify-content:space-between;
+  }
+  .ic .pins span{ width:5px; height:4px; background: var(--line); }
+  .ic-icon{
+    width: 26px; height:26px;
+    stroke: var(--copper);
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    margin: 8px 0 12px;
+    display: block;
+  }
+  .ic h3{
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    color: var(--ink);
+    margin: 0 0 10px;
+  }
+  .ic p{ font-size: 0.92rem; color: var(--ink-dim); margin:0; }
+  .ic{ cursor:pointer; }
+  .ic .expand-hint{
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--copper);
+    margin-top: 10px;
+    display:block;
+  }
+  .ic-detail{
+    max-height:0;
+    overflow:hidden;
+    transition: max-height 0.25s ease, margin-top 0.25s ease;
+  }
+  .ic[aria-expanded="true"] .ic-detail{
+    max-height: 80px;
+    margin-top: 10px;
+  }
+  .ic-detail p{
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--copper-bright);
+    border-top: 1px dashed var(--line);
+    padding-top: 8px;
+  }
+  .ic[aria-expanded="true"] .expand-hint::before{ content: "− less"; }
+  .ic:not([aria-expanded="true"]) .expand-hint::before{ content: "+ details"; }
+
+  /* ---------- INFRASTRUCTURE ---------- */
+  .spec-sheet{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow:hidden;
+  }
+  .spec-row{
+    display:grid; grid-template-columns: 200px 1fr;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    gap: 16px;
+  }
+  .spec-row:last-child{ border-bottom:none; }
+  .spec-row dt{
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--copper-bright);
+  }
+  .spec-row dd{ margin:0; color: var(--ink-dim); font-size: 0.95rem; }
+
+  /* ---------- OFF THE BENCH ---------- */
+  .bench-flex{
+    display:flex; gap: 32px; align-items:flex-start; flex-wrap:wrap;
+  }
+  .bench-text{ flex: 1 1 320px; max-width: 52ch; color: var(--ink-dim); }
+  .bench-text p{ margin:0 0 14px; }
+  .scope{
+    flex: 0 0 220px;
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .scope svg{ width:78%; height:78%; }
+  .scope path{ fill:none; stroke: var(--signal); stroke-width:2; }
+  .scope .grid-line{ stroke: var(--line); stroke-width:1; }
+  .scope-label{
+    display:block; margin-top:12px;
+    font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-dim);
+  }
+
+  /* ---------- FOOTER (legacy flat layout removed — see .board-edge below) ---------- */
+
+  /* ---------- CONTACT / CLOSE ---------- */
+  #contact{ padding-bottom: 90px; }
+  .contact-inner{ text-align:center; }
+  .contact-eyebrow{
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--copper);
+    margin: 0 0 16px;
+  }
+  .contact-title{
+    font-family: var(--font-mono);
+    font-weight:700;
+    font-size: clamp(1.8rem, 4.4vw, 2.8rem);
+    line-height:1.15;
+    color: var(--ink);
+    margin: 0 0 34px;
+  }
+  .contact-actions{
+    display:flex; gap:14px; justify-content:center; flex-wrap:wrap;
+  }
+  .contact-btn{
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    text-decoration:none;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 12px 22px;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .contact-btn:hover{ border-color: var(--copper); color: var(--signal); }
+  .contact-btn.primary{
+    background: var(--copper);
+    border-color: var(--copper);
+    color: #0a1f16;
+    font-weight:600;
+  }
+  .contact-btn.primary:hover{ background: var(--copper-bright); border-color: var(--copper-bright); color: #0a1f16; }
+
+  /* ---------- BOARD EDGE (footer) ---------- */
+  .board-edge{
+    padding: 0 0 26px;
+  }
+  .board-edge .fingers{
+    display:flex;
+    height: 22px;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border-top: 1px solid var(--line);
+  }
+  .board-edge .fingers span{
+    flex:1;
+    border-right: 1px solid var(--bg);
+    background: linear-gradient(180deg, var(--copper), var(--copper-bright));
+    opacity: 0.55;
+  }
+  .board-edge .fingers span:last-child{ border-right:none; }
+  .board-label{
+    padding-top: 14px;
+    text-align:center;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-dim);
+  }
+
+  @media (max-width: 480px){
+    .board-edge .fingers span:nth-child(3n){ display:none; }
+  }
+
+  @media (max-width: 720px){
+    .grid{ grid-template-columns: repeat(2, 1fr); }
+    .nav ul{ gap:14px; }
+    .spec-row{ grid-template-columns: 1fr; gap:4px; }
+  }
+  @media (max-width: 480px){
+    .grid{ grid-template-columns: 1fr; }
+    .bench-flex{ flex-direction:column; }
+    .scope{ flex-basis: 200px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .hero-traces .lit{ animation:none; stroke-dashoffset:0; }
+    h1.title{ animation:none; opacity:1; }
+    .kicker .dot{ animation:none; }
+    .ic{ transition:none; }
+    .hero-traces .flow{ animation:none; }
+    .spotlight{ display:none; }
+    .trace-divider.seen path, .trace-divider.seen circle{ animation:none; }
+    .ic.seen{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="boot-overlay hidden" id="bootOverlay" hidden aria-hidden="true">
+  <div class="boot-log" id="bootLog"></div>
+</div>
+
+<button class="console-tab" id="consoleTab" type="button">sam@homelab <kbd>/</kbd></button>
+
+<div class="console" id="console" role="dialog" aria-label="Site console" aria-hidden="true">
+  <div class="console-head">
+    <span>sam@homelab: ~</span>
+    <button id="consoleClose" type="button" aria-label="Close console">&times;</button>
+  </div>
+  <div class="console-out" id="consoleOut">
+    <div class="dim">type 'help' to see what this does.</div>
+  </div>
+  <div class="console-input-row">
+    <span>&gt;</span>
+    <input id="consoleInput" type="text" autocomplete="off" spellcheck="false" aria-label="Console command input">
+  </div>
+</div>
+
+<header>
+  <nav class="nav wrap">
+    <div class="mark">SAM<span>_</span>BUILDS</div>
+    <ul>
+      <li><a href="#about">About</a></li>
+      <li><a href="#workbench">Workbench</a></li>
+      <li><a href="#infra">Infra</a></li>
+      <li><a href="#bench">Off the bench</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <svg class="hero-traces" viewBox="0 0 880 260" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,40 H180 L210,70 H420" />
+      <path class="lit" d="M0,40 H180 L210,70 H420" />
+      <path class="flow" d="M0,40 H180 L210,70 H420" />
+      <path d="M880,20 H700 L670,50 H520 L500,70" />
+      <path class="lit" d="M880,20 H700 L670,50 H520 L500,70" />
+      <path class="flow" d="M880,20 H700 L670,50 H520 L500,70" />
+      <path class="spare" d="M0,220 H140 L170,190 H340" />
+      <path class="spare" d="M880,240 H760 L730,210 H600" />
+      <circle cx="420" cy="70" r="4" />
+      <circle cx="500" cy="70" r="4" />
+      <circle cx="340" cy="190" r="4" />
+      <circle cx="600" cy="210" r="4" />
+    </svg>
+    <div class="spotlight" aria-hidden="true"></div>
+    <div class="wrap hero-inner">
+      <button class="power-toggle" id="powerToggle" type="button" aria-pressed="false">
+        <span class="switch"></span>
+        <span class="label" id="statusLabel">STATUS: SOLDERING (click to power up)</span>
+      </button>
+      <div class="kicker"><span class="dot"></span>DUBLIN, IE</div>
+      <h1 class="title">Sam builds things<br>that shouldn't quite work — but do.</h1>
+      <p class="tagline">Electronics, home automation, and a homelab that has grown well past what any sensible person would run at home. This is a running log of the workbench.</p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <svg class="trace-divider" viewBox="0 0 880 34" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,17 H400 L420,5 H460 L480,17 H880" />
+      <circle cx="420" cy="5" r="3.5" />
+      <circle cx="480" cy="17" r="3.5" />
+    </svg>
+  </div>
+
+  <section id="about">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="designator">U1</span>
+        <h2>About</h2>
+      </div>
+      <div class="about-body">
+        <p>I'm based in Dublin, and most of my free time goes into pulling things apart, wiring up microcontrollers, and keeping a small server rack alive in the corner of a room. I like the point where software meets a soldering iron — where a Home Assistant automation has to talk to a relay, a servo, or a camera that was never meant to be smart.</p>
+        <p>Nothing here started as a "product." Most of it started as a problem — a hot tub with no smart controls, a toilet that needed a gentler flush, a drive that wouldn't mount — and turned into a build.</p>
+      </div>
+      <div class="chips">
+        <span class="chip">ESP32 / ESPHome</span>
+        <span class="chip">Home Assistant</span>
+        <span class="chip">Docker &amp; Portainer</span>
+        <span class="chip">Python</span>
+        <span class="chip">React</span>
+        <span class="chip">Soldering &amp; salvage</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <svg class="trace-divider" viewBox="0 0 880 34" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,17 H200 L220,29 H500 L520,17 H880" />
+      <circle cx="220" cy="29" r="3.5" />
+      <circle cx="520" cy="17" r="3.5" />
+    </svg>
+  </div>
+
+  <section id="workbench">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="designator">U2</span>
+        <h2>The workbench</h2>
+      </div>
+      <div class="grid" id="workbenchGrid">
+        <div class="ic" tabindex="0" role="button" aria-expanded="false">
+          <div class="pins"><span></span><span></span><span></span><span></span></div>
+          <svg class="ic-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14c1.5 1.5 2.5-1 4 0s2.5 1.5 4 0 2.5-1.5 4 0 2.5 1.5 4 0" /><rect x="3" y="16" width="18" height="4" rx="1" /><path d="M9 10V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4" /></svg>
+          <h3>Hot tub IR bridge</h3>
+          <p>Captured the OEM remote's raw NEC codes, then removed it entirely — an ESP32 now drives the control panel's IR pad directly and reads its power state off the line.</p>
+          <span class="expand-hint"></span>
+          <div class="ic-detail"><p>ESP32 · direct GPIO drive on the panel's IR pad · debugging inverted signal polarity and carrier timing</p></div>
+        </div>
+        <div class="ic" tabindex="0" role="button" aria-expanded="false">
+          <div class="pins"><span></span><span></span><span></span><span></span></div>
+          <svg class="ic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="15" height="11" rx="2" /><path d="M17 10l5-3v10l-5-3" /><circle cx="9.5" cy="12.5" r="2.5" /></svg>
+          <h3>Cat feeder monitor</h3>
+          <p>A camera watches the shared bowl and tells the household's cats apart, tracking who eats fast, who grazes, and how often each one shows up.</p>
+          <span class="expand-hint"></span>
+          <div class="ic-detail"><p>Vision-only, no load cell · moved off an ESP32-CAM to an old phone streaming RTSP into Frigate</p></div>
+        </div>
+        <div class="ic" tabindex="0" role="button" aria-expanded="false">
+          <div class="pins"><span></span><span></span><span></span><span></span></div>
+          <svg class="ic-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M4.2 6.2l2.2 2.2M17.6 15.6l2.2 2.2M3 12h3M18 12h3M4.2 17.8l2.2-2.2M17.6 8.4l2.2-2.2" /></svg>
+          <h3>Auto-flush controller</h3>
+          <p>An SG90 servo and ESPHome stand in for a bathroom's worst button — half and full flush, each with its own hold delay, wired into Home Assistant.</p>
+          <span class="expand-hint"></span>
+          <div class="ic-detail"><p>SG90 on GPIO18 · independent hold delays per button · exposed as HA entities</p></div>
+        </div>
+        <div class="ic" tabindex="0" role="button" aria-expanded="false">
+          <div class="pins"><span></span><span></span><span></span><span></span></div>
+          <svg class="ic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v3M14 20h3M17.5 17.5h.01" /></svg>
+          <h3>Gate QR access</h3>
+          <p>A small web app issues time-windowed QR codes; a camera at the gate scans them and an MQTT verdict decides whether the gate opens.</p>
+          <span class="expand-hint"></span>
+          <div class="ic-detail"><p>Web app issues codes · gate camera scans · MQTT verdict switch into Home Assistant</p></div>
+        </div>
+        <div class="ic" tabindex="0" role="button" aria-expanded="false">
+          <div class="pins"><span></span><span></span><span></span><span></span></div>
+          <svg class="ic-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6" /><path d="M5 9v11h14V9" /><path d="M10 20v-6h4v6" /></svg>
+          <h3>Shed FINDER</h3>
+          <p>An inventory app for a shed that had quietly become unmanageable — GitHub-backed JSON storage under an industrial, workshop-style interface.</p>
+          <span class="expand-hint"></span>
+          <div class="ic-detail"><p>Private repo · GitHub-backed JSON as the database · industrial/workshop visual style</p></div>
+        </div>
+        <div class="ic" tabindex="0" role="button" aria-expanded="false">
+          <div class="pins"><span></span><span></span><span></span><span></span></div>
+          <svg class="ic-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5" ry="4" /><circle cx="6" cy="9" r="1.6" /><circle cx="10.5" cy="6.5" r="1.6" /><circle cx="13.5" cy="6.5" r="1.6" /><circle cx="18" cy="9" r="1.6" /></svg>
+          <h3>The Open Paw Registry</h3>
+          <p>A household cat registry, complete with printable parchment-style certificates and a custom stamp — bureaucracy, but for cats.</p>
+          <span class="expand-hint"></span>
+          <div class="ic-detail"><p>Built in React · printable parchment-style certificates · custom TOPR stamp logo</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <svg class="trace-divider" viewBox="0 0 880 34" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,10 H300 L320,22 H600 L620,10 H880" />
+      <circle cx="320" cy="22" r="3.5" />
+      <circle cx="620" cy="10" r="3.5" />
+    </svg>
+  </div>
+
+  <section id="infra">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="designator">U3</span>
+        <h2>Infrastructure</h2>
+      </div>
+      <dl class="spec-sheet">
+        <div class="spec-row">
+          <dt>Host</dt>
+          <dd>Ubuntu mini PC running Docker Engine natively, managed through Portainer CE.</dd>
+        </div>
+        <div class="spec-row">
+          <dt>Storage</dt>
+          <dd>A pair of 3TB external drives on a USB dock for bulk storage, plus a Synology NAS on the network.</dd>
+        </div>
+        <div class="spec-row">
+          <dt>Services</dt>
+          <dd>Immich for photos, Frigate for NVR and object detection, FreePBX for VoIP, and OpenClaw for AI agent experiments.</dd>
+        </div>
+        <div class="spec-row">
+          <dt>Network</dt>
+          <dd>A private Tailscale mesh ties the homelab together across devices.</dd>
+        </div>
+        <div class="spec-row">
+          <dt>Cameras</dt>
+          <dd>Multiple IP cameras feeding Frigate and Home Assistant, doing everything from security to keeping tabs on the cat bowl.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <svg class="trace-divider" viewBox="0 0 880 34" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,22 H160 L180,10 H460 L480,22 H880" />
+      <circle cx="180" cy="10" r="3.5" />
+      <circle cx="480" cy="22" r="3.5" />
+    </svg>
+  </div>
+
+  <section id="bench">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="designator">U4</span>
+        <h2>Off the bench</h2>
+      </div>
+      <div class="bench-flex">
+        <div class="bench-text">
+          <p>Not everything here has a microcontroller in it. Sailing takes up a good chunk of the rest — out on a Laser Pico dinghy, usually with an Insta360 X3 mounted somewhere to catch the footage afterward.</p>
+          <p>It's a decent counterweight to the workbench: fewer components, more wind, and nothing to reflash if it goes wrong.</p>
+        </div>
+        <div>
+          <div class="scope">
+            <svg viewBox="0 0 100 100">
+              <line class="grid-line" x1="0" y1="50" x2="100" y2="50" />
+              <line class="grid-line" x1="50" y1="0" x2="50" y2="100" />
+              <path id="scopeWave" d="M0,55 Q15,20 30,55 T60,55 T90,55" />
+            </svg>
+          </div>
+          <label class="scope-label" for="scopeFreq">wind &amp; chop</label>
+          <input type="range" id="scopeFreq" min="1" max="6" step="1" value="2" style="width:100%; margin-top:8px; accent-color: var(--signal);">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <svg class="trace-divider" viewBox="0 0 880 34" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,17 H320 L340,29 H540 L560,17 H880" />
+      <circle cx="340" cy="29" r="3.5" />
+      <circle cx="560" cy="17" r="3.5" />
+    </svg>
+  </div>
+
+  <section id="contact">
+    <div class="wrap contact-inner">
+      <p class="contact-eyebrow">That's the board, end to end.</p>
+      <h2 class="contact-title">If you're building<br>something too — say hi.</h2>
+      <div class="contact-actions">
+        <a class="contact-btn primary" href="mailto:sampatton176@gmail.com">Email me</a>
+        <a class="contact-btn" href="https://github.com/Samtechnerd" target="_blank" rel="noopener">See the code on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="board-edge">
+  <div class="fingers" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div class="wrap board-label">
+    <span>SAM_BUILDS &nbsp;·&nbsp; REV A &nbsp;·&nbsp; DUBLIN, IE &nbsp;·&nbsp; 2026</span>
+  </div>
+</footer>
+
+<script>
+  // Power toggle
+  var powerBtn = document.getElementById('powerToggle');
+  var statusLabel = document.getElementById('statusLabel');
+  var dividers = document.querySelectorAll('.trace-divider');
+  var bootOverlay = document.getElementById('bootOverlay');
+  var bootLog = document.getElementById('bootLog');
+
+  var bootLines = [
+    ['&gt; waking sam-homelab (ubuntu, docker engine)', false],
+    ['&gt; mounting 3TB-A, 3TB-B ... <span class="ok">ok</span>', false],
+    ['&gt; portainer ce ... <span class="ok">listening :9443</span>', false],
+    ['&gt; frigate nvr ... <span class="ok">cameras online</span>', false],
+    ['&gt; immich ... <span class="ok">library synced</span>', false],
+    ['&gt; tailnet sargo-catla.ts.net ... <span class="ok">connected</span>', false],
+    ['&gt; esphome fleet ... <span class="ok">devices online</span>', false],
+    ['&gt; welcome back, sam.<span class="cursor"></span>', true]
+  ];
+
+  function lightDividers(){
+    dividers.forEach(function(d, i){
+      d.style.transitionDelay = (i * 0.18) + 's';
+      requestAnimationFrame(function(){ d.classList.add('lit'); });
+    });
+  }
+
+  function runBoot(){
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    bootLog.innerHTML = '';
+    document.body.classList.add('powered');
+    lightDividers();
+
+    if(reduced){
+      bootLines.forEach(function(line){
+        var el = document.createElement('div');
+        el.innerHTML = line[0];
+        el.style.animation = 'none';
+        el.style.opacity = '1';
+        bootLog.appendChild(el);
+      });
+      return;
+    }
+
+    bootOverlay.hidden = false;
+    bootOverlay.classList.remove('hidden');
+
+    bootLines.forEach(function(line, i){
+      setTimeout(function(){
+        var el = document.createElement('div');
+        el.innerHTML = line[0];
+        bootLog.appendChild(el);
+      }, i * 260);
+    });
+
+    var totalTime = bootLines.length * 260 + 650;
+    setTimeout(function(){
+      bootOverlay.classList.add('hidden');
+      setTimeout(function(){ bootOverlay.hidden = true; }, 650);
+    }, totalTime);
+  }
+
+  powerBtn.addEventListener('click', function(){
+    setPower(!document.body.classList.contains('powered'));
+  });
+
+  function setPower(turningOn){
+    if(turningOn === document.body.classList.contains('powered')) return;
+    powerBtn.setAttribute('aria-pressed', turningOn ? 'true' : 'false');
+    statusLabel.textContent = turningOn ? 'STATUS: POWERED UP' : 'STATUS: SOLDERING (click to power up)';
+
+    dividers.forEach(function(d){ d.classList.remove('lit'); d.style.transitionDelay = ''; });
+
+    if(turningOn){
+      runBoot();
+    } else {
+      document.body.classList.remove('powered');
+    }
+  }
+
+  // Hero spotlight follows the cursor
+  var hero = document.querySelector('.hero');
+  hero.addEventListener('mousemove', function(e){
+    var r = hero.getBoundingClientRect();
+    hero.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+    hero.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+  });
+
+  // Scroll-spy: highlight the nav link for the section in view
+  var navLinks = document.querySelectorAll('.nav a[href^="#"]');
+  var sections = Array.prototype.map.call(navLinks, function(link){
+    return document.querySelector(link.getAttribute('href'));
+  }).filter(Boolean);
+
+  if('IntersectionObserver' in window){
+    var spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        var link = document.querySelector('.nav a[href="#' + entry.target.id + '"]');
+        if(!link) return;
+        if(entry.isIntersecting){
+          navLinks.forEach(function(l){ l.classList.remove('active'); });
+          link.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
+
+    sections.forEach(function(s){ spy.observe(s); });
+  }
+
+  // Expandable workbench cards
+  var cards = document.querySelectorAll('#workbenchGrid .ic');
+  cards.forEach(function(card){
+    function toggle(){
+      var open = card.getAttribute('aria-expanded') === 'true';
+      card.setAttribute('aria-expanded', open ? 'false' : 'true');
+    }
+    card.addEventListener('click', toggle);
+    card.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        toggle();
+      }
+    });
+  });
+
+  // Interactive scope
+  var freqInput = document.getElementById('scopeFreq');
+  var wave = document.getElementById('scopeWave');
+  function drawWave(n){
+    var seg = 90 / n;
+    var d = 'M0,55';
+    for(var i = 0; i < n; i++){
+      var x1 = i * seg + seg * 0.5;
+      var x2 = i * seg + seg;
+      var dir = i % 2 === 0 ? 20 : 55;
+      d += ' Q' + x1.toFixed(1) + ',' + dir + ' ' + x2.toFixed(1) + ',55';
+    }
+    wave.setAttribute('d', d);
+  }
+  freqInput.addEventListener('input', function(){ drawWave(parseInt(freqInput.value, 10)); });
+  drawWave(parseInt(freqInput.value, 10));
+
+  // Console
+  var consoleTab = document.getElementById('consoleTab');
+  var consoleEl = document.getElementById('console');
+  var consoleClose = document.getElementById('consoleClose');
+  var consoleOut = document.getElementById('consoleOut');
+  var consoleInput = document.getElementById('consoleInput');
+
+  var sectionMap = { about: 'about', workbench: 'workbench', projects: 'workbench', infra: 'infra', infrastructure: 'infra', bench: 'bench', sailing: 'bench', contact: 'contact', home: null };
+
+  function printLine(text, cls){
+    var el = document.createElement('div');
+    if(cls) el.className = cls;
+    el.textContent = text;
+    consoleOut.appendChild(el);
+    consoleOut.scrollTop = consoleOut.scrollHeight;
+  }
+
+  function openConsole(){
+    consoleEl.classList.add('open');
+    consoleEl.setAttribute('aria-hidden', 'false');
+    setTimeout(function(){ consoleInput.focus(); }, 50);
+  }
+  function closeConsole(){
+    consoleEl.classList.remove('open');
+    consoleEl.setAttribute('aria-hidden', 'true');
+    consoleTab.focus();
+  }
+
+  consoleTab.addEventListener('click', openConsole);
+  consoleClose.addEventListener('click', closeConsole);
+
+  document.addEventListener('keydown', function(e){
+    var typing = document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA');
+    if(e.key === '/' && !typing){
+      e.preventDefault();
+      openConsole();
+    } else if(e.key === 'Escape' && consoleEl.classList.contains('open')){
+      closeConsole();
+    }
+  });
+
+  function runCommand(raw){
+    var cmd = raw.trim().toLowerCase();
+    if(!cmd) return;
+    printLine('> ' + raw, 'prompt-line');
+
+    var parts = cmd.split(/\s+/);
+
+    if(cmd === 'help'){
+      printLine('commands: goto <about|workbench|infra|bench>, power <on|off>, whoami, github, email, clear', 'dim');
+    } else if(parts[0] === 'goto' && parts[1]){
+      var target = sectionMap[parts[1]];
+      if(target){
+        document.getElementById(target).scrollIntoView({ behavior: 'smooth' });
+        printLine('scrolling to ' + parts[1] + '...', 'dim');
+      } else {
+        printLine('no such section: ' + parts[1], 'dim');
+      }
+    } else if(parts[0] === 'power' && (parts[1] === 'on' || parts[1] === 'off')){
+      setPower(parts[1] === 'on');
+      printLine('power ' + parts[1], 'dim');
+    } else if(cmd === 'whoami'){
+      printLine('sam — dublin, ie. still soldering.', 'dim');
+    } else if(cmd === 'github'){
+      printLine('opening github.com/samtechnerd...', 'dim');
+      window.open('https://github.com/Samtechnerd', '_blank', 'noopener');
+    } else if(cmd === 'email'){
+      printLine('opening mail client...', 'dim');
+      window.location.href = 'mailto:sampatton176@gmail.com';
+    } else if(cmd === 'clear'){
+      consoleOut.innerHTML = '';
+    } else {
+      printLine("command not found: '" + cmd + "' — type 'help'", 'dim');
+    }
+  }
+
+  consoleInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      runCommand(consoleInput.value);
+      consoleInput.value = '';
+    }
+  });
+
+  // Scroll-triggered surge: dividers and cards "power on" the first time they're scrolled into view
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if('IntersectionObserver' in window && !reducedMotion){
+    var surgeTargets = document.querySelectorAll('.trace-divider, .ic');
+    var surge = new IntersectionObserver(function(entries, obs){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          entry.target.classList.add('seen');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.35, rootMargin: '0px 0px -8% 0px' });
+    surgeTargets.forEach(function(t){ surge.observe(t); });
+
+    document.addEventListener('animationend', function(e){
+      if(e.target.classList.contains('seen')){
+        e.target.classList.remove('seen');
+      }
+    });
+  }
+</script>
+
+</body>
+</html>

@@ -122,6 +122,30 @@
   .sail .w2{ stroke:var(--lime); stroke-width:1.5; opacity:.35; }
   .readout{ position:absolute; right:6vw; bottom:6vh; font-family:var(--mono); font-size:.85rem; color:var(--lime); }
 
+  /* ---------- DOWNLOADS ---------- */
+  .dl{ max-width:1000px; margin:0 auto; padding:120px 28px 90px; }
+  .proj{ background:var(--bg2); border:1px solid var(--line); border-radius:8px; padding:30px; margin-top:34px; }
+  .proj h3{ font-family:var(--display); font-weight:800; font-size:clamp(1.5rem,3.4vw,2.2rem); margin:0 0 10px; letter-spacing:-0.02em; }
+  .tags{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .tag{ font-family:var(--mono); font-size:.74rem; border:1px solid var(--line); border-radius:999px; padding:3px 11px; color:var(--dim); }
+  .tag.ver{ color:var(--lime); border-color:var(--lime); }
+  .proj .blurb{ margin:0 0 8px; max-width:60ch; font-size:1.1rem; }
+  .proj .meta{ font-family:var(--mono); font-size:.8rem; color:var(--dim); margin:0; }
+  .actions{ display:flex; gap:12px; flex-wrap:wrap; margin-top:24px; }
+  .btn{ font-family:var(--mono); font-size:.88rem; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:13px 22px; transition:border-color .15s ease, color .15s ease, background .15s ease; }
+  .btn:hover{ border-color:var(--lime); color:var(--lime); }
+  .btn.primary{ background:var(--lime); border-color:var(--lime); color:#0a0c0f; font-weight:500; }
+  .btn.primary:hover{ background:#d9ff7a; border-color:#d9ff7a; color:#0a0c0f; }
+  .proj .install{ color:var(--dim); font-size:.95rem; margin:20px 0 0; max-width:64ch; }
+  .proj details{ margin-top:18px; border-top:1px dashed var(--line); padding-top:14px; }
+  .proj summary{ cursor:pointer; font-family:var(--mono); font-size:.82rem; color:var(--lime); }
+  .proj ul{ margin:12px 0 0; padding-left:20px; color:var(--dim); font-size:.95rem; }
+  .proj li{ margin-bottom:4px; }
+  .proj .status{ font-family:var(--mono); font-size:.74rem; color:var(--dim); margin-top:16px; }
+  .soon{ margin-top:18px; border:1px dashed var(--line); border-radius:8px; padding:22px 30px; color:var(--dim); font-family:var(--mono); font-size:.85rem; }
+  .chrome a{ pointer-events:auto; text-decoration:none; color:var(--dim); }
+  .chrome a:hover{ color:var(--lime); }
+
   /* ---------- CONTACT ---------- */
   .contact{ min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:0 6vw; }
   .contact .lead{ font-family:var(--mono); font-size:.85rem; color:var(--dim); margin:0 0 18px; }
@@ -170,7 +194,7 @@
 </head>
 <body>
 <div class="bar" id="bar"></div>
-<div class="chrome"><span>SYSAM <b>&lt;/&gt;</b> TECH</span><span id="pct">00%</span></div>
+<div class="chrome"><span>SYSAM <b>&lt;/&gt;</b> TECH</span><a href="#downloads">Downloads</a><span id="pct">00%</span></div>
 
 <main>
   <!-- HERO -->
@@ -290,9 +314,16 @@
     </div>
   </section>
 
+  <!-- DOWNLOADS -->
+  <section class="dl" id="downloads">
+    <p class="eyebrow">06 / Downloads</p>
+    <h2 class="h2">Things you can install.</h2>
+    <div id="dl-list"></div>
+  </section>
+
   <!-- CONTACT -->
   <section class="contact" id="contact">
-    <p class="lead">06 / If you're building something too, say hi.</p>
+    <p class="lead">07 / If you're building something too, say hi.</p>
     <a class="email" id="email" href="mailto:sampatton176@gmail.com">sampatton176@gmail.com</a>
     <div class="links"><a href="https://github.com/Samtechnerd" target="_blank" rel="noopener">github.com/Samtechnerd</a></div>
   </section>
@@ -428,6 +459,95 @@
   window.addEventListener('resize', function(){ sizeHS(); update(); });
   window.addEventListener('load', function(){ sizeHS(); update(); });
   sizeHS(); update();
+})();
+</script>
+<script>
+(function(){
+  /* Add a project here when it gets a release. Each one reads its repo's latest
+     GitHub release live; `fallback` shows if GitHub can't be reached. */
+  var PROJECTS = [{
+    name: 'Yea-Line', repo: 'Samtechnerd/yea-line', platform: 'Windows',
+    blurb: 'Turns a Yealink MP50 (the USB Teams phone) into a normal SIP phone, with Home Assistant Assist support.',
+    asset: /\.exe$/i,
+    fallback: {
+      tag: 'v1.0.0', date: '2026-11-04', asset: 'Yea-Line-Setup.exe', size: 19583932,
+      install: 'Run the installer (no administrator rights needed), plug in the MP50, then enter your PBX address, extension and secret under Settings. Allow Yea-Line through the Windows firewall when asked.',
+      features: [
+        'Dial on the phone and pick up to place SIP calls; incoming calls ring the phone',
+        'Test call (#878) with an echo test and microphone chooser',
+        'Home Assistant Assist by voice, directly or through a PBX extension',
+        'Call history, light/dark theme, passwords kept in Windows Credential Manager',
+        'Sharp rendering on high-DPI screens, crisp icon at every size'
+      ]
+    }
+  }];
+
+  function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; }
+  function fmtDate(iso){ var d = new Date(iso); return isNaN(d) ? iso : d.toLocaleDateString('en-IE', { day:'numeric', month:'long', year:'numeric' }); }
+  function fmtSize(b){ return b ? (b / 1048576).toFixed(1) + ' MB' : ''; }
+  function parseNotes(body){
+    var features = [], install = '';
+    (body || '').split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean).forEach(function(l){
+      if(/^[-*]\s+/.test(l)) features.push(l.replace(/^[-*]\s+/, ''));
+      else if(/^install:/i.test(l)) install = l.replace(/^install:\s*/i, '');
+    });
+    return { features: features, install: install };
+  }
+  function link(cls, text, href, ext){ var a = el('a', cls, text); a.href = href; if(ext){ a.target = '_blank'; a.rel = 'noopener'; } return a; }
+
+  function render(p, d, live){
+    var c = p.card; c.innerHTML = '';
+    c.appendChild(el('h3', '', p.name));
+    var tags = el('div', 'tags');
+    tags.appendChild(el('span', 'tag ver', d.tag));
+    tags.appendChild(el('span', 'tag', p.platform));
+    c.appendChild(tags);
+    c.appendChild(el('p', 'blurb', p.blurb));
+    var meta = 'Released ' + fmtDate(d.date) + (d.size ? ' · ' + fmtSize(d.size) : '');
+    if(d.downloads) meta += ' · ' + d.downloads + ' downloads';
+    c.appendChild(el('p', 'meta', meta));
+    var actions = el('div', 'actions');
+    actions.appendChild(link('btn primary', 'Download ' + d.asset, d.url));
+    actions.appendChild(link('btn', 'Release notes', d.page, true));
+    actions.appendChild(link('btn', 'Source on GitHub', 'https://github.com/' + p.repo, true));
+    c.appendChild(actions);
+    if(d.install) c.appendChild(el('p', 'install', d.install));
+    if(d.features && d.features.length){
+      var det = el('details'); det.open = true;
+      det.appendChild(el('summary', '', "What's included"));
+      var ul = el('ul');
+      d.features.forEach(function(f){ ul.appendChild(el('li', '', f)); });
+      det.appendChild(ul); c.appendChild(det);
+    }
+    c.appendChild(el('div', 'status', live ? 'Live from GitHub: always the latest release.' : "Couldn't reach GitHub, showing the last known release."));
+  }
+
+  function load(p){
+    var f = p.fallback;
+    render(p, {
+      tag: f.tag, date: f.date, asset: f.asset, size: f.size,
+      url: 'https://github.com/' + p.repo + '/releases/latest/download/' + f.asset,
+      page: 'https://github.com/' + p.repo + '/releases/latest',
+      install: f.install, features: f.features
+    }, false);
+    fetch('https://api.github.com/repos/' + p.repo + '/releases/latest', { headers: { 'Accept': 'application/vnd.github+json' } })
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(rel){
+        var a = (rel.assets || []).filter(function(x){ return p.asset.test(x.name); })[0];
+        if(!a) throw new Error('no asset');
+        var n = parseNotes(rel.body);
+        render(p, {
+          tag: rel.tag_name, date: rel.published_at, asset: a.name, size: a.size,
+          downloads: a.download_count || 0, url: a.browser_download_url, page: rel.html_url,
+          install: n.install || f.install, features: n.features.length ? n.features : f.features
+        }, true);
+      })
+      .catch(function(){});
+  }
+
+  var list = document.getElementById('dl-list');
+  PROJECTS.forEach(function(p){ p.card = el('article', 'proj'); list.appendChild(p.card); load(p); });
+  list.appendChild(el('div', 'soon', '> more projects land here as they get a release.'));
 })();
 </script>
 </body>

@@ -146,6 +146,13 @@
   .chrome a{ pointer-events:auto; text-decoration:none; color:var(--dim); }
   .chrome a:hover{ color:var(--lime); }
 
+  /* ---------- CHRISTMAS ---------- */
+  .xmas{ max-width:1000px; margin:0 auto; padding:90px 28px 90px; }
+  .xmas .cd{ font-family:var(--display); font-weight:800; font-size:clamp(1.6rem,6vw,3.2rem); letter-spacing:-0.02em; color:var(--lime); margin:0 0 4px; font-variant-numeric:tabular-nums; }
+  .xmas .cdl{ font-family:var(--mono); font-size:.8rem; color:var(--dim); margin:0 0 26px; }
+  .xframe{ display:block; width:100%; aspect-ratio:816/466; border:1px solid var(--line); border-radius:8px; background:var(--bg2); }
+  @media (max-width:640px){ .xframe{ aspect-ratio:auto; height:min(78vh,560px); } }
+
   /* ---------- CONTACT ---------- */
   .contact{ min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:0 6vw; }
   .contact .lead{ font-family:var(--mono); font-size:.85rem; color:var(--dim); margin:0 0 18px; }
@@ -194,7 +201,7 @@
 </head>
 <body>
 <div class="bar" id="bar"></div>
-<div class="chrome"><span>SYSAM <b>&lt;/&gt;</b> TECH</span><a href="#downloads">Downloads</a><span id="pct">00%</span></div>
+<div class="chrome"><span>SYSAM <b>&lt;/&gt;</b> TECH</span><a href="#downloads">Downloads</a><a href="#christmas">🎄 Xmas</a><span id="pct">00%</span></div>
 
 <main>
   <!-- HERO -->
@@ -321,9 +328,19 @@
     <div id="dl-list"></div>
   </section>
 
+  <!-- CHRISTMAS -->
+  <section class="xmas" id="christmas">
+    <p class="eyebrow">07 / Christmas</p>
+    <h2 class="h2">Santa’s Arcade.</h2>
+    <p class="cd" id="xcd">--</p>
+    <p class="cdl">until Christmas Day</p>
+    <iframe class="xframe" src="christmas.html" title="Santa’s Arcade, a Christmas mini-game collection" loading="lazy" allow="fullscreen"></iframe>
+    <div class="actions"><a class="btn primary" href="christmas.html" target="_blank" rel="noopener">Open full screen ↗</a></div>
+  </section>
+
   <!-- CONTACT -->
   <section class="contact" id="contact">
-    <p class="lead">07 / If you're building something too, say hi.</p>
+    <p class="lead">08 / If you're building something too, say hi.</p>
     <a class="email" id="email" href="mailto:sampatton176@gmail.com">sampatton176@gmail.com</a>
     <div class="links"><a href="https://github.com/Samtechnerd" target="_blank" rel="noopener">github.com/Samtechnerd</a></div>
   </section>
@@ -548,6 +565,20 @@
   var list = document.getElementById('dl-list');
   PROJECTS.forEach(function(p){ p.card = el('article', 'proj'); list.appendChild(p.card); load(p); });
   list.appendChild(el('div', 'soon', '> more projects land here as they get a release.'));
+})();
+</script>
+<script>
+(function(){
+  var el=document.getElementById('xcd');
+  function txt(){
+    var n=new Date(),y=n.getFullYear();
+    if(n.getMonth()===11&&n.getDate()===25) return 'MERRY CHRISTMAS!';
+    var ms=new Date(y,11,25)-n; if(ms<0) ms=new Date(y+1,11,25)-n;
+    var s=Math.floor(ms/1000),p=function(v){return String(Math.floor(v)).padStart(2,'0');};
+    return Math.floor(s/86400)+'d '+p(s/3600%24)+':'+p(s/60%60)+':'+p(s%60);
+  }
+  function tick(){ el.textContent=txt(); }
+  tick(); setInterval(tick,1000);
 })();
 </script>
 </body>

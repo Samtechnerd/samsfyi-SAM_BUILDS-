@@ -501,6 +501,22 @@
         'Sharp rendering on high-DPI screens, crisp icon at every size'
       ]
     }
+  }, {
+    name: 'KioskHub', repo: 'Samtechnerd/KioskHub', platform: 'Docker · Android',
+    site: 'https://kioskhub.sampatton.fyi',
+    blurb: 'Self-hosted fleet manager for Android kiosk tablets: enroll with a QR code, watch and tap them live, stream the front camera, and plug it all into Home Assistant.',
+    asset: /\.apk$/i,
+    fallback: {
+      tag: 'Preview', date: '2026-12-02',
+      install: 'Runs in Docker: clone the repo, copy .env.example to .env, set three values and run docker compose up -d. Full steps on the website.',
+      features: [
+        'Enroll tablets with a QR code, or a factory-reset setup QR',
+        'Live view with taps, swipes and typing from the browser',
+        'Profiles, scheduled commands, APK installs and alerts (email, webhook, ntfy)',
+        'Home Assistant MQTT discovery: sensors, switches and buttons for every tablet',
+        'KioskHub Agent app: taps anywhere and an RTSP stream of the front camera'
+      ]
+    }
   }];
 
   function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; }
@@ -524,12 +540,13 @@
     tags.appendChild(el('span', 'tag', p.platform));
     c.appendChild(tags);
     c.appendChild(el('p', 'blurb', p.blurb));
-    var meta = 'Released ' + fmtDate(d.date) + (d.size ? ' · ' + fmtSize(d.size) : '');
+    var meta = (d.asset ? 'Released ' : 'Updated ') + fmtDate(d.date) + (d.size ? ' · ' + fmtSize(d.size) : '');
     if(d.downloads) meta += ' · ' + d.downloads + ' downloads';
     c.appendChild(el('p', 'meta', meta));
     var actions = el('div', 'actions');
-    actions.appendChild(link('btn primary', 'Download ' + d.asset, d.url));
-    actions.appendChild(link('btn', 'Release notes', d.page, true));
+    if(d.asset) actions.appendChild(link('btn primary', 'Download ' + d.asset, d.url));
+    if(p.site) actions.appendChild(link(d.asset ? 'btn' : 'btn primary', 'Visit the website ↗', p.site, true));
+    actions.appendChild(link('btn', d.asset ? 'Release notes' : 'Read me', d.page, true));
     actions.appendChild(link('btn', 'Source on GitHub', 'https://github.com/' + p.repo, true));
     c.appendChild(actions);
     if(d.install) c.appendChild(el('p', 'install', d.install));
@@ -540,15 +557,15 @@
       d.features.forEach(function(f){ ul.appendChild(el('li', '', f)); });
       det.appendChild(ul); c.appendChild(det);
     }
-    c.appendChild(el('div', 'status', live ? 'Live from GitHub: always the latest release.' : "Couldn't reach GitHub, showing the last known release."));
+    c.appendChild(el('div', 'status', live ? 'Live from GitHub: always the latest release.' : p.fallback.asset ? "Couldn't reach GitHub, showing the last known release." : 'No release yet: get it from the website or GitHub.'));
   }
 
   function load(p){
     var f = p.fallback;
     render(p, {
       tag: f.tag, date: f.date, asset: f.asset, size: f.size,
-      url: 'https://github.com/' + p.repo + '/releases/latest/download/' + f.asset,
-      page: 'https://github.com/' + p.repo + '/releases/latest',
+      url: f.asset ? 'https://github.com/' + p.repo + '/releases/latest/download/' + f.asset : '',
+      page: f.asset ? 'https://github.com/' + p.repo + '/releases/latest' : 'https://github.com/' + p.repo + '#readme',
       install: f.install, features: f.features
     }, false);
     fetch('https://api.github.com/repos/' + p.repo + '/releases/latest', { headers: { 'Accept': 'application/vnd.github+json' } })

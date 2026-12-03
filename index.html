@@ -126,6 +126,7 @@ html.menu-open .chrome{z-index:300;transform:none}
 .cbtn i{font-style:normal}
 .pctw{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .menubtn{display:none}
+@media (max-width:1180px){.clock{display:none}}
 @media (max-width:980px){.nav,.clock{display:none}.menubtn{display:inline-block}.ctrl{margin-left:auto}}
 @media (max-width:520px){#sndbtn{display:none}.chrome{gap:10px}.ctrl{gap:8px}}
 
@@ -349,6 +350,12 @@ html.menu-open .chrome{z-index:300;transform:none}
 .proj .status{margin-top:16px;font-family:var(--mono);font-size:.74rem;color:var(--dim)}
 .soon{margin-top:18px;padding:22px 30px;border:1px dashed var(--line);border-radius:12px;color:var(--dim);font-family:var(--mono);font-size:.85rem}
 
+/* ---------- the game ---------- */
+.play .wrap{max-width:1180px}
+.play .lead{max-width:60ch;margin:0 0 26px;color:var(--dim);font-size:1.1rem}
+.gframe{display:block;width:100%;height:min(720px,calc(100vh - 140px));min-height:560px;border:1px solid var(--line);border-radius:12px;background:#06080a;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+@media (max-width:760px){.gframe{height:88vh;min-height:0}}
+
 /* ---------- christmas ---------- */
 .xmas{overflow:hidden}
 .xmas .wrap{position:relative;max-width:1040px}
@@ -433,7 +440,7 @@ html.shake main{animation:shk .28s 1}
 <header class="chrome" id="chrome">
   <a class="logo" href="#top" data-mag="0.2" aria-label="Sysam Tech, back to top"><span>SYSAM</span><b>&lt;/&gt;</b><span>TECH</span></a>
   <nav class="nav" aria-label="Sections">
-    <a href="#work" data-mag="0.25">Workbench</a><a href="#infra" data-mag="0.25">Rack</a><a href="#downloads" data-mag="0.25">Downloads</a><a href="#christmas" data-mag="0.25">🎄 Xmas</a><a href="#contact" data-mag="0.25">Contact</a>
+    <a href="#work" data-mag="0.25">Workbench</a><a href="#infra" data-mag="0.25">Rack</a><a href="#downloads" data-mag="0.25">Downloads</a><a href="#play" data-mag="0.25">Game</a><a href="#christmas" data-mag="0.25">🎄 Xmas</a><a href="#contact" data-mag="0.25">Contact</a>
   </nav>
   <div class="ctrl">
     <span class="clock" id="clock" title="Local time in Dublin">Dublin --:--:--</span>
@@ -452,8 +459,9 @@ html.shake main{animation:shk .28s 1}
     <a href="#infra" style="--i:3"><i>U4</i>The rack</a>
     <a href="#bench" style="--i:4"><i>ANT5</i>Off the bench</a>
     <a href="#downloads" style="--i:5"><i>J6</i>Downloads</a>
-    <a href="#christmas" style="--i:6"><i>LED7</i>Christmas</a>
-    <a href="#contact" style="--i:7"><i>TX8</i>Contact</a>
+    <a href="#play" style="--i:6"><i>U9</i>The game</a>
+    <a href="#christmas" style="--i:7"><i>LED7</i>Christmas</a>
+    <a href="#contact" style="--i:8"><i>TX8</i>Contact</a>
   </nav>
 </div>
 
@@ -666,6 +674,17 @@ html.shake main{animation:shk .28s 1}
       <p class="ref"><span class="rd">J6</span>Downloads</p>
       <h2 class="h2" data-scramble>Things you can install.</h2>
       <div id="dl-list"></div>
+    </div>
+  </section>
+
+  <!-- U9 THE GAME -->
+  <section class="sec play" id="play">
+    <div class="wrap">
+      <p class="ref"><span class="rd">U9</span>The game</p>
+      <h2 class="h2" data-scramble>Sam's Lab.</h2>
+      <p class="lead">An idle game about the lab. Solder joints, build the projects from this page, fill the rack, and keep the magic smoke inside the chips. Progress saves in your browser.</p>
+      <iframe class="gframe" src="game.html" title="Sam's Lab, an idle game" loading="lazy"></iframe>
+      <div class="actions"><a class="btn primary" href="game.html" target="_blank" rel="noopener" data-mag="0.3" data-cursor="play">Play full screen ↗</a></div>
     </div>
   </section>
 
@@ -1873,7 +1892,7 @@ const Term = (() => {
   const el = $('#term'), out = $('#termout'), form = $('#termform'), inp = $('#termin'), bar = $('#termbar'), tbtn = $('#termbtn');
   const hist = []; let hi = 0, greeted = false, lastFocus = null;
   const t0 = performance.now();
-  const SECTIONS = { top: '#top', home: '#top', about: '#about', work: '#work', workbench: '#work', boot: '#boot', rack: '#infra', infra: '#infra', sail: '#bench', bench: '#bench', downloads: '#downloads', dl: '#downloads', xmas: '#christmas', christmas: '#christmas', contact: '#contact' };
+  const SECTIONS = { top: '#top', home: '#top', about: '#about', work: '#work', workbench: '#work', boot: '#boot', rack: '#infra', infra: '#infra', sail: '#bench', bench: '#bench', downloads: '#downloads', dl: '#downloads', play: '#play', game: '#play', xmas: '#christmas', christmas: '#christmas', contact: '#contact' };
   function line(txt, cls) { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = txt; out.appendChild(d); out.scrollTop = out.scrollHeight; return d; }
   function kv(k, v) { const d = line(''); const b = document.createElement('span'); b.className = 'c'; b.textContent = k.padEnd(10); d.appendChild(b); d.appendChild(document.createTextNode(v)); }
   function linkLine(label, href) { const d = document.createElement('div'), a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = label; d.appendChild(a); out.appendChild(d); out.scrollTop = out.scrollHeight; }
@@ -1881,7 +1900,7 @@ const Term = (() => {
   const C = {
     help() {
       line('commands', 'c');
-      [['whoami', 'who runs this board'], ['neofetch', 'system info'], ['ls', 'list sections'], ['cd <name>', 'jump to a section, e.g. cd rack'], ['projects', "what's on the bench"], ['rack', "what's in the homelab"], ['downloads', 'things you can install'], ['github', 'open github'], ['email', 'copy the email address'], ['xmas', 'christmas countdown'], ['matrix', 'toggle the rain'], ['overclock', 'void the warranty'], ['glitch', 'break something'], ['reboot', 'replay the boot screen'], ['sound on|off', 'synth blips'], ['clear', 'also: exit, date, uptime, echo, history']].forEach(([a, b]) => line('  ' + a.padEnd(14) + b));
+      [['whoami', 'who runs this board'], ['neofetch', 'system info'], ['ls', 'list sections'], ['cd <name>', 'jump to a section, e.g. cd rack'], ['projects', "what's on the bench"], ['rack', "what's in the homelab"], ['downloads', 'things you can install'], ['play', "play Sam's Lab"], ['github', 'open github'], ['email', 'copy the email address'], ['xmas', 'christmas countdown'], ['matrix', 'toggle the rain'], ['overclock', 'void the warranty'], ['glitch', 'break something'], ['reboot', 'replay the boot screen'], ['sound on|off', 'synth blips'], ['clear', 'also: exit, date, uptime, echo, history']].forEach(([a, b]) => line('  ' + a.padEnd(14) + b));
       line("psst: there's a code. ↑↑↓↓←→←→ b a", 'd');
     },
     whoami() { line("sam. builds things that shouldn't quite work. dublin, ie."); },
@@ -1892,7 +1911,8 @@ const Term = (() => {
       kv('uptime', uptime()); kv('shell', 'sysh 1.0'); kv('packages', '9 builds, 6 rack units, 2 releases');
       kv('cpu', 'ESP32-S3 (2) @ 240 MHz'); kv('network', 'Tailscale mesh'); kv('location', 'Dublin, IE');
     },
-    ls() { line('about/  work/  boot/  rack/  sail/  downloads/  xmas/  contact.txt  secrets.txt'); },
+    ls() { line('about/  work/  boot/  rack/  sail/  downloads/  game/  xmas/  contact.txt  secrets.txt'); },
+    play() { line("loading Sam's Lab...", 'c'); C.cd(['play']); }, game() { C.play(); },
     cd(a) {
       const k = (a[0] || '').replace(/[/~.]/g, '').toLowerCase();
       if (!k) { line('> top', 'd'); go('#top'); return; }

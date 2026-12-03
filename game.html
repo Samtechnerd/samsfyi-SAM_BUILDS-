@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sam's Lab · Sysam &lt;/&gt; Tech</title>
+<meta name="description" content="Sam's Lab: an idle game about soldering, homelabs and things that shouldn't quite work.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0c0f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+  VOICE   the lab after dark: chunky pixels, lime LEDs, dry jokes
+  IDEA    an idle game where the room itself is the progress bar: every build you buy appears in it
+  PICTURE a 320x180 pixel bedroom-lab: window over Dublin bay, shelf of ESP32 builds, a rack that fills up
+  COLOUR  board black #0a0c0f, soldermask #0d1b13, signal lime #c6ff3d, LED amber #ffb547, warning red #ff4d6d
+  TYPE    Silkscreen (pixel display + numbers), JetBrains Mono (everything else)
+*/
+:root{--bg:#0a0c0f;--bg2:#101419;--bg3:#151b21;--ink:#eef1f4;--dim:#8a93a2;--lime:#c6ff3d;--amber:#ffb547;--red:#ff4d6d;--line:#232a31;--mask:#0d1b13;--px:'Silkscreen',ui-monospace,monospace;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:14px;-webkit-font-smoothing:antialiased;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+.top{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.brand{font-family:var(--px);font-weight:700;font-size:16px;white-space:nowrap;line-height:1}
+.brand b{color:var(--lime)}
+.brand small{display:block;font-family:var(--mono);font-weight:400;font-size:10px;color:var(--dim);margin-top:4px}
+.bank{margin-left:auto;text-align:right;line-height:1.05}
+.bank .n{font-family:var(--px);font-size:24px;color:var(--lime);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bank .s{font-size:11px;color:var(--dim);white-space:nowrap}
+.tbtn{border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;color:var(--dim);white-space:nowrap}
+.tbtn:hover,.tbtn[aria-pressed=true]{color:var(--lime);border-color:var(--lime)}
+.home{text-decoration:none}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);min-height:0}
+.stage{display:flex;flex-direction:column;min-height:0;background:#06080a}
+.view{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;cursor:pointer;touch-action:manipulation}
+#room{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.layer{position:absolute;inset:0;pointer-events:none}
+.fly{position:absolute;font-family:var(--px);font-size:16px;font-weight:700;color:var(--lime);text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.8);white-space:nowrap;transform:translate(-50%,-50%);animation:fly .9s ease-out forwards}
+.fly.big{font-size:22px;color:#fff}
+@keyframes fly{to{transform:translate(-50%,-190%);opacity:0}}
+.callout{position:absolute;transform:translate(-50%,-100%);font-family:var(--px);font-size:12px;color:#0a0c0f;background:var(--lime);padding:3px 8px;border-radius:4px;white-space:nowrap;animation:bob .5s ease-in-out infinite alternate;box-shadow:0 3px 0 #000}
+.callout::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--lime)}
+.callout.warn{background:var(--amber)}.callout.warn::after{border-top-color:var(--amber)}
+@keyframes bob{to{transform:translate(-50%,calc(-100% - 4px))}}
+.hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-family:var(--px);font-size:13px;color:#0a0c0f;background:var(--lime);padding:6px 12px;border-radius:6px;white-space:nowrap;pointer-events:none;animation:bob .6s ease-in-out infinite alternate;box-shadow:0 3px 0 #000}
+.hint[hidden]{display:none}
+.hud{display:grid;gap:6px;padding:8px 12px 9px;border-top:1px solid var(--line);background:var(--bg2)}
+.heat{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim)}
+.heat .bar{flex:1;height:8px;background:#1a1f26;border-radius:4px;overflow:hidden}
+.heat .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--red));border-radius:4px}
+.heat.frenzy{color:var(--lime)}
+.heat.frenzy .bar i{background:var(--lime);box-shadow:0 0 10px var(--lime)}
+.row{display:flex;align-items:center;gap:8px;min-height:22px}
+.buffs{display:flex;flex-wrap:wrap;gap:6px}
+.buff{font-size:11px;border:1px solid var(--lime);color:var(--lime);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.ticker{flex:1;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.shop{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--bg2)}
+.tab{position:relative;flex:1;padding:11px 6px 9px;font-family:var(--px);font-size:12px;color:var(--dim);border-bottom:2px solid transparent}
+.tab[aria-selected=true]{color:var(--lime);border-bottom-color:var(--lime)}
+.tab em{font-style:normal;margin-left:5px;background:var(--lime);color:#0a0c0f;border-radius:99px;padding:0 6px;font-family:var(--mono);font-size:10px;font-weight:700}
+.tab em:empty{display:none}
+.qty{display:flex;gap:4px;padding:8px 10px 0}
+.qty button{flex:1;border:1px solid var(--line);border-radius:6px;padding:5px;font-size:11px;color:var(--dim)}
+.qty button[aria-pressed=true]{color:#0a0c0f;background:var(--lime);border-color:var(--lime);font-weight:700}
+.list{flex:1;overflow-y:auto;padding:8px 10px 18px;display:grid;gap:6px;align-content:start;overscroll-behavior:contain}
+.list[hidden],.qty[hidden]{display:none}
+.item{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);transition:border-color .15s,background-color .15s,opacity .15s,transform .1s}
+.item[hidden]{display:none}
+.item:hover:not(.poor){border-color:var(--lime);background:#121a14}
+.item:active:not(.poor){transform:scale(.98)}
+.item.poor{opacity:.55;cursor:default}
+.ic{width:50px;height:38px;display:grid;place-items:center;background:#0b0f12;border-radius:6px;overflow:hidden}
+.ic canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+.nm{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds{font-size:11px;color:var(--dim);line-height:1.35;margin-top:2px}
+.cs{font-size:12px;color:var(--lime);margin-top:3px;white-space:nowrap}
+.item.poor .cs{color:var(--red)}
+.ow{font-family:var(--px);font-size:22px;color:#4a5563;min-width:1.4em;text-align:right}
+.item.mystery .nm{color:#4a5563}
+.item.mystery .ic canvas{filter:brightness(0)}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.up{display:flex;flex-direction:column;gap:3px;text-align:left;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);transition:border-color .15s,opacity .15s,transform .1s}
+.up:hover:not(.poor){border-color:var(--lime)}
+.up:active:not(.poor){transform:scale(.97)}
+.up.poor{opacity:.55;cursor:default}
+.up b{font-size:12px}
+.up span{font-size:11px;color:var(--dim);line-height:1.35}
+.up i{font-style:normal;font-size:12px;color:var(--lime)}
+.up.poor i{color:var(--red)}
+.empty{color:var(--dim);font-size:12px;padding:16px 4px;line-height:1.5}
+.sh{font-family:var(--px);font-size:12px;color:var(--lime);margin:12px 0 4px}
+.stats{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:12px}
+.stats dt{color:var(--dim)}.stats dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.ach{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:11px;color:#4a5563;line-height:1.35}
+.ach b{display:block;font-size:12px}
+.ach.got{border-color:var(--mask);background:var(--mask);color:#9fb7a6}
+.ach.got b{color:var(--lime)}
+.pbox{border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:12px;line-height:1.5;color:var(--dim)}
+.pbox strong{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:12px;font-weight:700;color:var(--ink);margin-top:8px}
+.btn:hover{border-color:var(--lime);color:var(--lime)}
+.btn.primary{background:var(--lime);border-color:var(--lime);color:#0a0c0f}
+.btn.primary:hover{color:#0a0c0f;filter:brightness(1.1)}
+.btn.danger:hover{border-color:var(--red);color:var(--red)}
+.btn:disabled{opacity:.4;cursor:default;filter:none}
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(4,6,8,.82)}
+.modal[hidden]{display:none}
+.card{width:min(420px,100%);background:var(--bg2);border:1px solid var(--lime);border-radius:12px;padding:20px;text-align:center;box-shadow:0 6px 0 #000,0 0 40px rgba(198,255,61,.15)}
+.card h2{font-family:var(--px);color:var(--lime);font-size:20px;margin:0 0 10px}
+.card p{color:#c3cad3;font-size:13px;line-height:1.5;margin:0 0 6px}
+.card .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.toasts{position:fixed;right:12px;bottom:12px;z-index:25;display:grid;gap:6px;justify-items:end;pointer-events:none}
+.toast{max-width:280px;background:var(--mask);border:1px solid var(--lime);border-radius:8px;padding:8px 12px;font-size:12px;line-height:1.4;box-shadow:0 4px 0 #000;animation:tin .25s ease-out,tout .4s ease-in 3.6s forwards}
+.toast b{display:block;font-family:var(--px);color:var(--lime);font-size:12px}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+@keyframes tout{to{transform:translateY(10px);opacity:0}}
+@media (max-width:760px){
+  html,body{overflow:auto}
+  #app{height:auto;min-height:100%}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:start}
+  .view{flex:none;aspect-ratio:16/9}
+  .shop{border-left:0;border-top:1px solid var(--line)}
+  .list{overflow:visible}
+  .brand small{display:none}
+  .bank .n{font-size:20px}
+  .toasts{left:12px;right:12px;justify-items:center}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">SAM'S <b>LAB</b><small>a Sysam &lt;/&gt; Tech idle game</small></div>
+    <div class="bank"><div class="n" id="bank">0</div><div class="s"><span id="cps">0</span> flux/s</div></div>
+    <button class="tbtn" id="snd" type="button" aria-pressed="false">Sound off</button>
+    <a class="tbtn home" id="home" href="index.html" hidden>Site ↗</a>
+  </header>
+  <main>
+    <section class="stage" aria-label="The lab">
+      <div class="view" id="view" role="button" tabindex="0" aria-label="Solder a joint">
+        <canvas id="room" width="320" height="180"></canvas>
+        <div class="layer" id="layer"></div>
+        <div class="hint" id="hint">Click the bench to solder</div>
+      </div>
+      <div class="hud">
+        <div class="heat" id="heat"><span id="heatl">Iron heat</span><span class="bar"><i id="heatbar"></i></span><span id="clickv">+1 / joint</span></div>
+        <div class="row"><div class="buffs" id="buffs"></div><div class="ticker" id="ticker"></div></div>
+      </div>
+    </section>
+    <aside class="shop" aria-label="Shop">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="t-builds" aria-selected="true" aria-controls="p-builds">Builds</button>
+        <button class="tab" role="tab" id="t-ups" aria-selected="false" aria-controls="p-ups">Upgrades<em id="upcount"></em></button>
+        <button class="tab" role="tab" id="t-stats" aria-selected="false" aria-controls="p-stats">Stats</button>
+      </div>
+      <div class="qty" id="qty"><button type="button" data-q="1" aria-pressed="true">x1</button><button type="button" data-q="10" aria-pressed="false">x10</button><button type="button" data-q="100" aria-pressed="false">x100</button><button type="button" data-q="max" aria-pressed="false">Max</button></div>
+      <div class="list" id="p-builds" role="tabpanel"></div>
+      <div class="list" id="p-ups" role="tabpanel" hidden></div>
+      <div class="list" id="p-stats" role="tabpanel" hidden></div>
+    </aside>
+  </main>
+</div>
+<div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mh"><h2 id="mh"></h2><div id="mb"></div><div class="acts" id="ma"></div></div></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+/* =========================================================
+   helpers
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[(Math.random() * a.length) | 0];
+const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+function fmt(n) {
+  if (!isFinite(n)) return '∞';
+  if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1).replace(/\.0$/, '') : String(Math.floor(n));
+  let i = 0; while (n >= 1000 && i < SUF.length - 1) { n /= 1000; i++; }
+  return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : n.toFixed(0)).replace(/\.?0+$/, '') + SUF[i];
+}
+function dur(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; }
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const embedded = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+if (!embedded) $('#home').hidden = false;
+if (matchMedia('(pointer: coarse)').matches) { $('#hint').textContent = 'Tap the bench to solder'; }
+
+/* =========================================================
+   game data: the builds are the real projects
+   ========================================================= */
+const BUILDS = [
+  { id: 'led', name: 'Blinky ESP32', desc: 'Blink an LED. Step one of every bad idea.', cost: 15, cps: .1, box: [97, 40, 16, 12] },
+  { id: 'flush', name: 'Auto-flush controller', desc: 'An SG90 servo replaces the worst button in the house.', cost: 100, cps: 1, box: [114, 40, 16, 12] },
+  { id: 'tub', name: 'Hot tub IR bridge', desc: "An ESP32 drives the hot tub panel's IR pad.", cost: 1100, cps: 8, box: [131, 38, 16, 14] },
+  { id: 'cat', name: 'Cat feeder monitor', desc: 'A camera tells the cats apart at the bowl.', cost: 12000, cps: 47, box: [148, 40, 16, 12] },
+  { id: 'pad', name: 'HA keypad panel', desc: 'A 4" touchscreen PIN pad for Home Assistant.', cost: 130000, cps: 260, box: [166, 36, 12, 16] },
+  { id: 'gate', name: 'Gate QR access', desc: 'Time-windowed QR codes and an MQTT verdict.', cost: 1.4e6, cps: 1400, box: [180, 38, 15, 14] },
+  { id: 'shed', name: 'Shed FINDER', desc: 'Inventory for a shed that quietly got out of hand.', cost: 2e7, cps: 7800, box: [197, 37, 16, 15] },
+  { id: 'docker', name: 'Docker host', desc: 'An Ubuntu mini PC running everything, herded by Portainer.', cost: 3.3e8, cps: 44000, box: [250, 34, 52, 18] },
+  { id: 'frigate', name: 'Frigate NVR', desc: 'IP cameras with object detection. Mostly detecting the cat.', cost: 5.1e9, cps: 260000, box: [250, 54, 52, 8] },
+  { id: 'immich', name: 'Immich + NAS', desc: 'Every photo, self-hosted, on two 3TB drives.', cost: 7.5e10, cps: 1.6e6, box: [250, 64, 52, 18] },
+  { id: 'tail', name: 'Tailscale mesh', desc: 'A private tailnet so the lab works from anywhere.', cost: 1e12, cps: 1e7, box: [250, 84, 52, 8] },
+  { id: 'kiosk', name: 'KioskHub fleet', desc: 'Android tablets on the wall, enrolled by QR.', cost: 1.4e13, cps: 6.5e7, box: [18, 82, 40, 22] },
+  { id: 'yea', name: 'Yea-Line', desc: 'A Teams phone reborn as a SIP phone.', cost: 1.7e14, cps: 4.3e8, box: [212, 96, 20, 9] },
+  { id: 'claw', name: 'OpenClaw agents', desc: 'AI agents loose in the homelab. What could go wrong.', cost: 2.1e15, cps: 2.9e9, box: [214, 36, 16, 16] },
+  { id: 'mac', name: 'Hackintosh TravelMate', desc: 'An old Acer, talked into running macOS.', cost: 2.6e16, cps: 2.1e10, box: [61, 92, 26, 14] }
+];
+const TIER_NAMES = {
+  led: ['ESPHome', 'Deep sleep', 'Jumper wire kit', 'Custom PCB'],
+  flush: ['Half-flush mode', 'Hold-delay tuning', 'Waterproof box', 'Flush analytics'],
+  tub: ['Carrier timing', 'Polarity fix', 'Power-state sensing', 'Hot tub API'],
+  cat: ['RTSP stream', 'Per-cat ID', 'Grazing stats', 'Snack forecasts'],
+  pad: ['LVGL themes', 'Dev menu', 'Touch calibration', 'Boot signature'],
+  gate: ['Time windows', 'MQTT verdicts', 'Faster scanner', 'Guest passes'],
+  shed: ['GitHub JSON', 'Workshop styling', 'Barcode labels', 'Found the drill'],
+  docker: ['Portainer CE', 'Compose files', 'Watchtower', 'Backup manager'],
+  frigate: ['Object detection', 'Zones', 'Faster inference', 'Cat-only alerts'],
+  immich: ['Face clustering', 'Second 3TB drive', 'Synology NAS', 'Actual backups'],
+  tail: ['MagicDNS', 'Exit node', 'Subnet router', 'ACLs'],
+  kiosk: ['QR enrolment', 'Live tap view', 'Front-camera RTSP', 'MQTT discovery'],
+  yea: ['SIP registration', 'Echo test #878', 'Assist by voice', 'Credential Manager'],
+  claw: ['Better prompts', 'Tool access', 'Ollama backend', 'Supervision'],
+  mac: ['OpenCore', 'Kexts', 'Working Wi-Fi', 'Sleep that wakes']
+};
+const TIERS = [[1, 10], [5, 50], [25, 500], [50, 5000]];
+const UPGRADES = [];
+BUILDS.forEach(b => TIERS.forEach(([need, m], i) => UPGRADES.push({
+  id: `${b.id}${i}`, name: TIER_NAMES[b.id][i], desc: `${b.name} output x2.`, cost: b.cost * m,
+  req: s => s.owned[b.id] >= need, apply: e => { e.bm[b.id] *= 2; }
+})));
+UPGRADES.push(
+  { id: 'iron', name: 'Better soldering iron', desc: 'Each joint is worth x2.', cost: 100, req: s => s.clicks >= 1, apply: e => { e.cm *= 2; } },
+  { id: 'flux', name: 'Flux pen', desc: 'Each joint is worth x2.', cost: 600, req: s => s.clicks >= 40, apply: e => { e.cm *= 2; } },
+  { id: 'hands', name: 'Helping hands', desc: 'Each joint is worth x2.', cost: 12000, req: s => s.clicks >= 250, apply: e => { e.cm *= 2; } },
+  { id: 'hotair', name: 'Hot air station', desc: 'Joints also earn 1% of your flux/s.', cost: 60000, req: s => s.clicks >= 500, apply: e => { e.cp += .01; } },
+  { id: 'logic', name: 'Logic analyser', desc: 'Joints also earn 2% of your flux/s.', cost: 6e6, req: s => s.clicks >= 1500, apply: e => { e.cp += .02; } },
+  { id: 'scope', name: 'Oscilloscope', desc: 'Joints also earn 3% of your flux/s.', cost: 6e8, req: s => s.clicks >= 3000, apply: e => { e.cp += .03; } },
+  { id: 'inserts', name: 'Heat-set inserts', desc: 'Joints also earn 5% of your flux/s.', cost: 6e10, req: s => s.clicks >= 6000, apply: e => { e.cp += .05; } },
+  { id: 'ha', name: 'Home Assistant', desc: 'Every build +10%. Everything talks to everything.', cost: 50000, req: s => totalOwned(s) >= 15, apply: e => { e.gm *= 1.1; } },
+  { id: 'mon2', name: 'Second monitor', desc: 'Every build +15%. Twice the tabs.', cost: 2e6, req: s => totalOwned(s) >= 40, apply: e => { e.gm *= 1.15; } },
+  { id: 'ups', name: 'Rack UPS', desc: 'Every build +15%. Power cuts are now optional.', cost: 2e8, req: s => s.owned.docker >= 1, apply: e => { e.gm *= 1.15; } },
+  { id: 'late', name: 'Late-night sessions', desc: 'Every build +20%. Just one more feature.', cost: 2e10, req: s => totalOwned(s) >= 120, apply: e => { e.gm *= 1.2; } },
+  { id: 'cooling', name: 'Rack cooling', desc: 'Every build +25%. The room is no longer a sauna.', cost: 2e12, req: s => s.owned.tail >= 1, apply: e => { e.gm *= 1.25; } },
+  { id: 'lights', name: 'Christmas lights', desc: 'Every build +25%. Festive LEDs on every surface.', cost: 5000, req: () => new Date().getMonth() === 11, apply: e => { e.gm *= 1.25; } }
+);
+const ACH = [
+  ['first', 'Hello, world', 'Solder your first joint.', s => s.clicks >= 1],
+  ['c100', 'Steady hand', 'Solder 100 joints.', s => s.clicks >= 100],
+  ['c1k', 'Iron grip', 'Solder 1,000 joints.', s => s.clicks >= 1000],
+  ['c10k', 'Solder machine', 'Solder 10,000 joints.', s => s.clicks >= 10000],
+  ['e1k', 'Pocket money', 'Earn 1K flux.', s => s.all >= 1e3],
+  ['e1m', 'Funded', 'Earn 1M flux.', s => s.all >= 1e6],
+  ['e1b', 'Homelab budget', 'Earn 1B flux.', s => s.all >= 1e9],
+  ['e1t', 'Power bill: alarming', 'Earn 1T flux.', s => s.all >= 1e12],
+  ['e1qa', 'The grid has noticed', 'Earn 1Qa flux.', s => s.all >= 1e15],
+  ['led10', 'Blinkenlights', 'Own 10 Blinky ESP32s.', s => s.owned.led >= 10],
+  ['rack', "It's a rack now", 'Own a Docker host.', s => s.owned.docker >= 1],
+  ['every', 'Everything on the bench', 'Own one of every build.', s => BUILDS.every(b => s.owned[b.id] >= 1)],
+  ['cps1m', "Shouldn't quite work", 'Reach 1M flux/s.', () => E.cps >= 1e6],
+  ['frenzy', 'Too hot to touch', 'Trigger a soldering frenzy.', s => s.f.frenzy],
+  ['cat', 'Purr-ductivity', 'Catch the cat mid-zoomies.', s => s.f.cat],
+  ['smoke', 'Not today, magic smoke', 'Save a board from the magic smoke.', s => s.f.smoke],
+  ['bug', 'Squashed', 'Squash a bug on the monitor.', s => s.f.bug],
+  ['parcel', 'Delivery for Sam', 'Open a parcel.', s => s.f.parcel],
+  ['sail', 'Gone sailing', 'Catch the good wind.', s => s.f.sail],
+  ['reflash', 'Reflashed', 'Reflash the firmware once.', s => s.fw >= 1],
+  ['xmas', 'Festive build', 'Hang the Christmas lights.', s => s.ups.includes('lights')]
+];
+const NEWS = [
+  [() => true, "Local maker solders something that shouldn't quite work. It works."],
+  [() => true, 'Dublin forecast: rain. Nobody is surprised.'],
+  [() => true, 'Experts agree: one more ESP32 will not hurt.'],
+  [() => true, 'Magic smoke contained. For now.'],
+  [() => true, 'Cat sits on keyboard. Change pushed straight to main.'],
+  [() => true, 'Laser Pico spotted in the bay. The lab misses its owner.'],
+  [s => s.owned.tub > 0, 'Hot tub now controlled over IR. Hot tub remains unimpressed.'],
+  [s => s.owned.flush > 0, 'Bathroom button replaced by servo. Family consulted afterwards.'],
+  [s => s.owned.shed > 0, 'Shed inventory complete: 412 items, 3 of them useful.'],
+  [s => s.owned.frigate > 0, 'Frigate detects a person. It is Sam. Again.'],
+  [s => s.owned.docker >= 5, 'Rack fans now audible from the street.'],
+  [s => s.owned.claw > 0, 'OpenClaw agent asks for a raise. Request denied.'],
+  [s => s.owned.mac > 0, 'Hackintosh boots first try. Scientists baffled.'],
+  [s => s.owned.yea > 0 && s.owned.tub > 0, 'Yea-Line rings. It is the hot tub.'],
+  [s => s.fw > 0, 'Firmware reflashed. Nothing bricked. Probably.'],
+  [s => s.all > 1e9, 'Power bill under investigation.'],
+  [() => new Date().getMonth() === 11, "Santa's Arcade high scores under review."]
+];
+
+/* =========================================================
+   state + derived economy
+   ========================================================= */
+const SAVE_KEY = 'sams-lab-v1';
+const fresh = () => ({
+  bank: 0, run: 0, all: 0, clicks: 0, clickEarned: 0, owned: Object.fromEntries(BUILDS.map(b => [b.id, 0])),
+  ups: [], ach: [], fw: 0, f: {}, start: Date.now(), runStart: Date.now(), last: Date.now(), best: 0, played: 0, snd: false
+});
+let S = fresh();
+const E = { cps: 0, click: 1, bm: {}, cm: 1, cp: 0, gm: 1 };
+const buffs = []; // {id,name,cps,click,until}
+function totalOwned(s) { return BUILDS.reduce((a, b) => a + (s.owned[b.id] || 0), 0); }
+function recalc() {
+  E.bm = Object.fromEntries(BUILDS.map(b => [b.id, 1])); E.cm = 1; E.cp = 0; E.gm = 1;
+  S.ups.forEach(id => { const u = UPGRADES.find(x => x.id === id); if (u) u.apply(E); });
+  const fwm = 1 + S.fw * .02, now = performance.now();
+  let bc = 1, bk = 1; buffs.forEach(b => { if (b.until > now) { bc *= b.cps || 1; bk *= b.click || 1; } });
+  let base = 0; BUILDS.forEach(b => { base += b.cps * S.owned[b.id] * E.bm[b.id]; });
+  E.baseCps = base * E.gm * fwm;
+  E.cps = E.baseCps * bc;
+  E.click = (E.cm + E.baseCps * E.cp) * fwm * bk * (frenzyUntil > now ? 3 : 1);
+}
+function costOf(b, n) { const o = S.owned[b.id]; return b.cost * Math.pow(1.15, o) * (Math.pow(1.15, n) - 1) / .15; }
+function maxAfford(b) { const o = S.owned[b.id], c0 = b.cost * Math.pow(1.15, o); return Math.max(0, Math.floor(Math.log(S.bank * .15 / c0 + 1) / Math.log(1.15))); }
+function earn(v) { S.bank += v; S.run += v; S.all += v; }
+
+/* =========================================================
+   save / load / offline progress
+   ========================================================= */
+function save() { S.last = Date.now(); store.set(SAVE_KEY, JSON.stringify(S)); }
+function load() {
+  const raw = store.get(SAVE_KEY); if (!raw) return null;
+  try {
+    const d = JSON.parse(raw), base = fresh();
+    S = Object.assign(base, d);
+    S.owned = Object.assign(fresh().owned, d.owned || {});
+    S.f = d.f || {}; S.ups = Array.isArray(d.ups) ? d.ups : []; S.ach = Array.isArray(d.ach) ? d.ach : [];
+    return (Date.now() - (d.last || Date.now())) / 1000;
+  } catch (e) { return null; }
+}
+
+/* =========================================================
+   sound: tiny synth
+   ========================================================= */
+const Snd = {
+  ctx: null, lastTick: 0,
+  ensure() { if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) try { this.ctx = new AC(); } catch (e) {} } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); },
+  tone(f, d = .05, type = 'square', v = .03, delay = 0) {
+    if (!S.snd || !this.ctx) return;
+    const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + d + .03);
+  },
+  solder() { const n = performance.now(); if (n - this.lastTick < 45) return; this.lastTick = n; this.tone(rand(900, 1300), .04, 'square', .018); },
+  buy() { this.tone(660, .07, 'triangle', .05); this.tone(990, .09, 'triangle', .05, .06); },
+  pop() { [523, 784, 1046].forEach((f, i) => this.tone(f, .1, 'square', .03, i * .05)); },
+  ach() { [659, 784, 988, 1318].forEach((f, i) => this.tone(f, .14, 'triangle', .045, i * .08)); },
+  deny() { this.tone(140, .12, 'sawtooth', .03); }
+};
+const sndBtn = $('#snd');
+function paintSnd() { sndBtn.setAttribute('aria-pressed', S.snd); sndBtn.textContent = S.snd ? 'Sound on' : 'Sound off'; }
+sndBtn.addEventListener('click', () => { S.snd = !S.snd; Snd.ensure(); paintSnd(); if (S.snd) Snd.pop(); save(); });
+
+/* =========================================================
+   the room: 320x180 pixel art, drawn every frame
+   ========================================================= */
+const cv = $('#room'), g = cv.getContext('2d');
+const W = 320, H = 180;
+const C = {
+  wall: '#141a21', wall2: '#10151b', trim: '#1d242c', floor: '#1d1611', plank: '#15100c', desk: '#2a3037', deskTop: '#3b434c', deskEdge: '#4d5762',
+  lime: '#c6ff3d', limeD: '#6f9422', amber: '#ffb547', red: '#ff4d6d', cyan: '#39e5ff', pcb: '#1f6b3f', pcbD: '#154d2d', chip: '#262b31',
+  metal: '#9aa4ad', metalD: '#5d6772', black: '#06080a', hair: '#3a2a1f', skin: '#e3b28e', hood: '#2c3440', hoodD: '#222932', white: '#e9eef2',
+  cat: '#3d4148', catD: '#2a2d33', shelf: '#4a3a2c', shelfD: '#33281f'
+};
+let RT = null; // when set, sprites draw into a shop icon instead of the room
+function R(x, y, w, h, c) { const t = RT ? RT.ctx : g, ox = RT ? RT.ox : 0, oy = RT ? RT.oy : 0; t.fillStyle = c; t.fillRect(Math.round(x) - ox, Math.round(y) - oy, w, h); }
+function blink(t, rate, ph = 0) { return Math.sin(t * rate + ph) > 0; }
+let T = 0, dubHour = 12, weather = 'clear', weatherNext = 0;
+function updHour() {
+  try { dubHour = +new Intl.DateTimeFormat('en-IE', { timeZone: 'Europe/Dublin', hour: 'numeric', hourCycle: 'h23' }).format(new Date()); }
+  catch (e) { dubHour = new Date().getHours(); }
+}
+updHour(); setInterval(updHour, 60000);
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mix = (a, b, k) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; };
+function skyPair() {
+  const h = dubHour;
+  if (h >= 22 || h < 6) return ['#05081a', '#141a3a'];
+  if (h < 8) return ['#2b2a5c', '#f08a5d'];
+  if (h < 17) return weather === 'rain' ? ['#5a6573', '#8b96a3'] : ['#3d7ec4', '#9cc8ec'];
+  if (h < 20) return ['#3b2f6e', '#ff9a5c'];
+  return ['#0c1030', '#2c2a5e'];
+}
+const night = () => dubHour >= 20 || dubHour < 7;
+const SKY = [6, 9, 5, 12, 8, 14, 10, 7, 11, 6, 9];
+const drops = Array.from({ length: 26 }, () => ({ x: rand(16, 84), y: rand(18, 70), s: rand(40, 70) }));
+const stars = Array.from({ length: 14 }, () => ({ x: rand(17, 83), y: rand(18, 44), p: rand(0, 6) }));
+
+function drawWindow(dt) {
+  const x = 14, y = 16, w = 72, h = 56, [a, b] = skyPair();
+  for (let i = 0; i < h - 4; i += 2) R(x + 2, y + 2 + i, w - 4, 2, mix(a, b, i / (h - 4)));
+  if (night()) { stars.forEach(s => { if (Math.sin(T * 2 + s.p) > -.3) R(s.x, s.y, 1, 1, '#dfe8ff'); }); R(70, 22, 5, 5, '#f4f1d6'); R(71, 21, 3, 1, '#f4f1d6'); }
+  else if (weather !== 'rain') { R(24, 22, 6, 6, '#fff3b0'); R(23, 23, 8, 4, '#fff3b0'); }
+  const base = y + h - 10;
+  // Dublin skyline: the Spire, the Poolbeg chimneys, a few blocks
+  let bx = x + 2;
+  SKY.forEach((bh, i) => { const bw = i % 3 ? 6 : 5; R(bx, base - bh, bw, bh, '#0d1420'); if (night() && (i * 7 + ((T * .3) | 0)) % 5 === 0) R(bx + 2, base - bh + 3, 1, 1, C.amber); bx += bw; });
+  R(x + 40, base - 26, 1, 26, '#c9d3df');
+  for (let i = 0; i < 2; i++) { const cx = x + 54 + i * 7; for (let k = 0; k < 22; k += 4) R(cx, base - 22 + k, 3, 4, (k / 4) % 2 ? '#e9eef2' : '#d94a3a'); }
+  R(x + 2, base, w - 4, 8, night() ? '#0a1424' : '#2c4d6e');
+  for (let i = 0; i < 6; i++) R(x + 4 + ((i * 13 + T * 6) % (w - 10)), base + 3 + (i % 3) * 2, 3, 1, night() ? '#1b2c46' : '#4f7ba3');
+  if (Ev.boat) drawBoat(Ev.boat, base);
+  if (weather === 'rain' || weather === 'snow') {
+    drops.forEach(d => {
+      d.y += d.s * dt * (weather === 'snow' ? .35 : 1); d.x -= dt * (weather === 'snow' ? 6 : 14);
+      if (d.y > y + h - 2) { d.y = y + 2; d.x = rand(18, 86); } if (d.x < x + 2) d.x = x + w - 3;
+      if (weather === 'snow') R(d.x, d.y, 1, 1, '#ffffff'); else R(d.x, d.y, 1, 2, 'rgba(190,210,235,.75)');
+    });
+  }
+  R(x, y, w, 2, C.trim); R(x, y + h - 2, w, 2, C.trim); R(x, y, 2, h, C.trim); R(x + w - 2, y, 2, h, C.trim);
+  R(x + w / 2 - 1, y, 2, h, C.trim); R(x, y + 26, w, 2, C.trim);
+  R(x - 3, y + h, w + 6, 3, C.shelf);
+}
+function drawBoat(bt, base) {
+  const bx = bt.x | 0, by = base + 3;
+  R(bx - 4, by, 9, 2, '#e9eef2'); R(bx - 3, by + 2, 7, 1, '#9aa4ad');
+  R(bx, by - 8, 1, 8, '#c9d3df');
+  for (let i = 0; i < 6; i++) R(bx + 1, by - 8 + i, Math.max(1, 5 - i), 1, C.lime);
+}
+function drawWall() {
+  R(0, 0, W, 140, C.wall);
+  for (let yy = 8; yy < 140; yy += 16) R(0, yy, W, 1, C.wall2);
+  R(0, 138, W, 2, C.trim);
+  // pegboard + tools
+  R(12, 78, 50, 30, '#1a2027');
+  for (let yy = 81; yy < 106; yy += 4) for (let xx = 15; xx < 60; xx += 4) R(xx, yy, 1, 1, '#2a323c');
+  if (!S.owned.kiosk) {
+    R(18, 84, 2, 12, C.metalD); R(16, 84, 6, 2, C.metal);
+    R(26, 84, 3, 9, C.red); R(26, 93, 3, 6, C.metal);
+    R(34, 86, 8, 8, C.metalD); R(36, 88, 4, 4, '#1a2027');
+    R(46, 84, 2, 14, C.amber); R(45, 97, 4, 2, C.metal);
+  }
+}
+function drawShelf() {
+  R(94, 52, 140, 3, C.shelf); R(94, 55, 140, 1, C.shelfD);
+  R(100, 56, 2, 5, C.shelfD); R(226, 56, 2, 5, C.shelfD);
+  // LED strip under the shelf
+  R(96, 56, 136, 1, S.ups.includes('ha') ? C.lime : '#3a4a2a');
+  if (S.ups.includes('lights')) for (let i = 0; i < 17; i++) R(97 + i * 8, 58 + (i % 2), 2, 2, ['#ff4d6d', '#c6ff3d', '#ffb547', '#39e5ff'][(i + ((T * 3) | 0)) % 4]);
+}
+/* every build draws itself where it lives in the room (also used for its shop icon) */
+const DRAW = {
+  led(t) { R(98, 46, 14, 6, C.pcb); R(98, 51, 14, 1, C.pcbD); R(102, 47, 5, 4, C.chip); R(103, 48, 3, 2, C.metal); R(99, 47, 1, 1, C.metal); R(108, 44, 3, 2, C.metalD); R(109, 41, 2, 3, blink(t, 6) ? C.lime : C.limeD); if (blink(t, 6)) R(108, 40, 4, 1, 'rgba(198,255,61,.5)'); },
+  flush(t) { R(115, 44, 9, 8, '#2b6cb0'); R(116, 45, 7, 3, '#3d85d6'); const a = Math.sin(t * 2.2) * 2.5; R(124, 46, 1, 2, C.white); R(125, 46 + a * .5, 4, 1, C.white); R(115, 51, 14, 1, C.pcbD); R(126, 49, 3, 3, C.pcb); },
+  tub(t) { R(132, 46, 7, 6, C.pcb); R(133, 42, 3, 4, '#5a2b6a'); R(133, 41, 3, 1, '#7d3d93'); for (let i = 0; i < 3; i++) { const on = ((t * 3) | 0) % 4 > i; if (on) { R(138 + i * 3, 41 - i, 1, 3 + i * 2, C.lime); } } },
+  cat(t) { R(149, 45, 12, 7, C.chip); R(150, 46, 10, 5, '#30363e'); R(153, 46, 5, 5, C.black); R(154, 47, 3, 3, '#1b3a52'); R(155, 48, 1, 1, C.cyan); R(159, 46, 1, 1, blink(t, 3) ? C.red : '#5a1a22'); R(151, 51, 8, 1, C.metalD); },
+  pad(t) { R(167, 37, 10, 15, C.black); R(168, 38, 8, 3, '#0f2a18'); R(169, 39, (3 + ((t * 2) | 0) % 4), 1, C.lime); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) R(168 + c * 3, 42 + r * 3, 2, 2, (r * 3 + c + ((t * 2) | 0)) % 7 ? '#2b3a2f' : C.lime); },
+  gate(t) { R(181, 39, 13, 13, C.white); R(182, 40, 4, 4, C.black); R(189, 40, 4, 4, C.black); R(182, 47, 4, 4, C.black); R(183, 41, 2, 2, C.white); R(190, 41, 2, 2, C.white); R(183, 48, 2, 2, C.white); R(188, 46, 2, 2, C.black); R(191, 48, 2, 3, C.black); R(188, 49, 1, 2, C.black); if (blink(t, 1.5)) R(181, 39 + ((t * 20) % 13), 13, 1, 'rgba(198,255,61,.8)'); },
+  shed(t) { R(199, 44, 13, 8, '#6b4a2e'); R(200, 45, 11, 1, '#7d5838'); for (let i = 0; i < 4; i++) R(198 + i, 43 - i, 15 - i * 2, 1, '#9b3d2e'); R(204, 47, 3, 5, '#3a2718'); R(209, 46, 2, 2, night() ? C.amber : '#a8c8e8'); },
+  claw(t) { R(217, 42, 10, 10, C.metalD); R(218, 43, 8, 5, C.black); const e = blink(t, .7, 1) || Math.sin(t * 9) > .9 ? 0 : 1; R(219, 45, 2, 1 + e, C.lime); R(223, 45, 2, 1 + e, C.lime); R(221, 39, 1, 3, C.metal); R(220, 38, 3, 1, blink(t, 4) ? C.red : C.amber); R(215, 46, 2, 2, C.metal); R(227, 46, 2, 2, C.metal); },
+  docker(t) { rackUnit(34, 2, t, [C.cyan, C.lime, C.lime], 'docker'); },
+  frigate(t) { rackUnit(54, 1, t, [C.red, C.lime], 'frigate'); },
+  immich(t) { rackUnit(64, 2, t, [C.lime, C.amber, C.lime, C.lime], 'nas'); },
+  tail(t) { rackUnit(84, 1, t, [C.lime, C.lime, C.cyan, C.lime, C.lime, C.lime], 'switch'); },
+  kiosk(t) {
+    for (let i = 0; i < 2; i++) { const x = 19 + i * 20; R(x, 83, 17, 21, C.black); R(x + 1, 84, 15, 19, i ? '#0b1a12' : '#0b1220'); R(x + 2, 85, 13, 3, i ? C.limeD : '#2b4a7a'); for (let k = 0; k < 4; k++) R(x + 2 + (k % 2) * 7, 90 + (k >> 1) * 6, 6, 5, (k + ((t * 1.5) | 0)) % 3 ? '#1f2a33' : (i ? C.lime : C.cyan)); }
+  },
+  yea(t) { R(213, 99, 18, 6, '#30363e'); R(213, 98, 18, 1, '#454d57'); R(215, 100, 7, 3, '#0f2a18'); R(216, 101, 3, 1, C.lime); for (let k = 0; k < 6; k++) R(224 + (k % 3) * 2, 100 + (k >> 1 & 1) * 2, 1, 1, C.metal); if (Ev.ringing && blink(t, 14)) R(212, 96, 20, 1, C.lime); },
+  mac(t) { R(63, 92, 22, 12, '#bfc6cd'); R(64, 93, 20, 10, '#0c1018'); R(65, 94, 18, 8, mix('#3b2f6e', '#ff9a5c', (Math.sin(t * .3) + 1) / 2)); R(68, 99, 3 + ((t * 3) | 0) % 9, 1, '#e9eef2'); R(61, 104, 26, 2, '#9aa4ad'); }
+};
+function rackUnit(y, u, t, leds, kind) {
+  const h = u * 10 - 2, x = 250;
+  R(x, y, 52, h, '#1f252c'); R(x, y, 52, 1, '#323a43'); R(x + 1, y + h - 1, 50, 1, '#14181d');
+  if (kind === 'nas') for (let i = 0; i < 4; i++) { R(x + 4 + i * 9, y + 3, 7, h - 6, '#14181d'); R(x + 5 + i * 9, y + 4, 5, 1, '#3a434e'); }
+  if (kind === 'switch') for (let i = 0; i < 8; i++) R(x + 4 + i * 4, y + 3, 3, 3, '#0b0e11');
+  if (kind === 'docker') { R(x + 4, y + 4, 22, h - 8, '#14181d'); for (let i = 0; i < 5; i++) R(x + 6 + i * 4, y + 6, 3, 3, (i + ((t * 2) | 0)) % 3 ? '#2b6cb0' : C.cyan); }
+  if (kind === 'frigate') { R(x + 4, y + 2, 4, 4, C.black); R(x + 5, y + 3, 2, 2, C.cyan); }
+  leds.forEach((c, i) => R(x + 44 - i * 3, y + 3, 2, 2, Math.sin(t * (3 + i * 1.7) + i * 2) > -.2 ? c : '#1a2a12'));
+}
+function drawRack(t) {
+  R(246, 28, 60, 112, '#0e1216'); R(246, 28, 60, 2, '#2a323b'); R(246, 28, 2, 112, '#2a323b'); R(304, 28, 2, 112, '#2a323b');
+  for (let y = 32; y < 134; y += 2) { R(249, y, 1, 1, '#2a323b'); R(302, y, 1, 1, '#2a323b'); }
+  ['docker', 'frigate', 'immich', 'tail'].forEach(id => { if (S.owned[id]) DRAW[id](t); });
+  if (S.owned.tail) { R(250, 94, 52, 8, '#1f252c'); for (let i = 0; i < 12; i++) R(252 + i * 4, 97, 2, 2, ['#2b6cb0', '#ffb547', '#c6ff3d', '#ff4d6d'][i % 4]); }
+  if (S.owned.docker >= 10) rackUnit(104, 2, t + 1, [C.cyan, C.lime], 'docker');
+  if (S.ups.includes('ups')) { R(250, 124, 52, 12, '#22282f'); R(254, 127, 12, 6, '#0b1a12'); R(255, 128, ((t * 4) | 0) % 10 + 1, 4, C.lime); R(294, 128, 3, 3, C.lime); }
+  if (!S.owned.docker) { R(262, 76, 28, 10, '#141a21'); R(266, 80, 20, 1, '#2a323b'); }
+  R(244, 138, 64, 4, '#0b0e11');
+}
+function drawDesk(t) {
+  // monitors
+  const mx = 116, my = 64;
+  R(mx, my, 62, 36, '#1a1f25'); R(mx + 2, my + 2, 58, 30, C.screen);
+  drawScreen(mx + 2, my + 2, 58, 30, t);
+  R(mx + 28, my + 36, 6, 4, '#1a1f25'); R(mx + 22, my + 39, 18, 2, '#262c33');
+  if (S.ups.includes('mon2')) { R(182, 72, 28, 22, '#1a1f25'); R(183, 73, 26, 18, C.screen); for (let i = 0; i < 4; i++) R(185, 75 + i * 4, 6 + ((i * 5 + ((t * 2) | 0)) % 14), 2, i % 2 ? C.limeD : '#3d85d6'); R(194, 94, 4, 8, '#1a1f25'); R(190, 101, 12, 2, '#262c33'); }
+  if (Ev.bug) { const b = Ev.bug; R(b.x - 1, b.y - 1, 3, 3, '#2a1a0a'); R(b.x, b.y, 1, 1, C.red); R(b.x - 2, b.y, 1, 1, '#2a1a0a'); R(b.x + 2, b.y, 1, 1, '#2a1a0a'); }
+  // desk
+  R(58, 104, 182, 4, C.deskTop); R(58, 104, 182, 1, C.deskEdge); R(58, 108, 182, 6, C.desk);
+  R(62, 114, 4, 26, C.desk); R(232, 114, 4, 26, C.desk);
+  // PCB on the bench + iron
+  R(92, 100, 20, 4, C.pcb); R(92, 103, 20, 1, C.pcbD); R(96, 101, 4, 2, C.chip); R(104, 101, 2, 2, C.amber); R(108, 101, 2, 1, C.metal);
+  R(88, 101, 3, 3, '#262b31'); R(89, 96, 1, 5, C.metalD);
+  if (S.owned.mac) DRAW.mac(t);
+  if (S.owned.yea) DRAW.yea(t);
+  // mug
+  R(233, 98, 5, 6, '#2b6cb0'); R(238, 99, 2, 3, '#2b6cb0'); if (!reduce) R(234 + Math.sin(T * 2), 95 - ((T * 4) % 3), 1, 1, 'rgba(255,255,255,.35)');
+}
+let codeScroll = 0;
+function drawScreen(x, y, w, h, t) {
+  const fr = frenzyUntil > performance.now();
+  if (fr) { R(x, y, w, h, blink(t, 16) ? '#2a0a0e' : '#1a0608'); for (let i = 0; i < 4; i++) R(x + 4, y + 4 + i * 6, 20 + ((t * 40 + i * 9) % 30), 3, C.red); return; }
+  if (S.owned.docker) {
+    R(x, y, w, 4, '#13233a'); R(x + 2, y + 1, 12, 2, '#3d85d6');
+    for (let i = 0; i < Math.min(18, 3 + S.owned.docker); i++) { const cx = x + 3 + (i % 6) * 9, cy = y + 7 + ((i / 6) | 0) * 7; R(cx, cy, 7, 5, '#102016'); R(cx + 1, cy + 1, 2, 1, Math.sin(t * 2 + i) > -.6 ? C.lime : C.amber); R(cx + 1, cy + 3, 5, 1, '#2b3a2f'); }
+    return;
+  }
+  codeScroll += .02;
+  for (let i = 0; i < 7; i++) {
+    const k = ((codeScroll | 0) + i) * 7919 % 97, ind = (k % 4) * 3, len = 8 + (k % 30);
+    R(x + 3 + ind, y + 2 + i * 4, len, 2, k % 3 === 0 ? C.lime : k % 3 === 1 ? '#7a8594' : '#3d85d6');
+  }
+  if (blink(t, 5)) R(x + 3 + ((codeScroll * 7) % 40), y + 26, 2, 2, C.lime);
+}
+let armKick = 0;
+function drawSam(t) {
+  const bob = reduce ? 0 : Math.round(Math.sin(t * 1.6) * .5 + .5);
+  // chair
+  R(136, 118, 22, 24, '#1b2129'); R(138, 120, 18, 2, C.limeD); R(145, 142, 4, 8, C.metalD); R(136, 150, 22, 2, C.metalD); R(135, 152, 3, 2, C.black); R(156, 152, 3, 2, C.black); R(146, 152, 3, 2, C.black);
+  // body (back to us)
+  R(137, 107 + bob, 20, 20, C.hood); R(139, 105 + bob, 16, 3, C.hood); R(141, 104 + bob, 12, 2, C.hoodD);
+  // </> on the back of the hoodie
+  const px = 143, py = 114 + bob;
+  R(px, py + 1, 1, 1, C.lime); R(px + 1, py, 1, 1, C.lime); R(px + 1, py + 2, 1, 1, C.lime);
+  R(px + 4, py, 1, 3, C.lime); R(px + 3, py + 2, 1, 1, C.lime); R(px + 5, py, 1, 1, C.lime);
+  R(px + 8, py + 1, 1, 1, C.lime); R(px + 7, py, 1, 1, C.lime); R(px + 7, py + 2, 1, 1, C.lime);
+  // arms: left one solders the PCB, right one on the mouse
+  const k = armKick > 0 ? 1 : 0;
+  R(128, 106 + bob, 10, 3, C.hood); R(116, 103 - k, 13, 3, C.hood); R(112, 102 - k, 4, 3, C.skin);
+  R(108, 100 - k, 5, 1, C.metal); R(107, 99 - k, 2, 1, armKick > 0 ? C.amber : C.metalD);
+  R(156, 106 + bob, 8, 3, C.hood); R(163, 103, 6, 3, C.hood); R(168, 102, 3, 3, C.skin); R(171, 102, 4, 2, '#262c33');
+  // neck + head (back of the head, so: hair) + headphones
+  R(144, 101 + bob, 6, 4, C.skin);
+  R(140, 89 + bob, 14, 13, C.hair); R(141, 88 + bob, 12, 1, C.hair); R(139, 92 + bob, 1, 8, C.hair); R(154, 92 + bob, 1, 8, C.hair);
+  R(142, 90 + bob, 3, 1, '#4b382a'); R(148, 89 + bob, 4, 1, '#4b382a');
+  R(139, 86 + bob, 16, 2, C.lime); R(138, 87 + bob, 1, 3, C.lime); R(155, 87 + bob, 1, 3, C.lime);
+  R(136, 93 + bob, 4, 6, '#1f252c'); R(155, 93 + bob, 4, 6, '#1f252c'); R(137, 94 + bob, 1, 4, C.lime); R(157, 94 + bob, 1, 4, C.lime);
+}
+function drawFloor(t) {
+  R(0, 140, W, 40, C.floor);
+  for (let y = 146; y < H; y += 7) R(0, y, W, 1, C.plank);
+  for (let i = 0; i < 9; i++) R((i * 41 + (i % 2) * 17) % W, 140 + (i % 5) * 7, 1, 6, C.plank);
+  R(104, 152, 92, 18, '#152117'); R(104, 152, 92, 1, '#1d2e20'); R(106, 154, 88, 1, '#1a2a1c');
+  // cable to the rack
+  R(232, 136, 1, 6, '#0b0e11'); R(232, 141, 14, 1, '#0b0e11');
+  // cat bed + sleeping cat
+  R(16, 160, 32, 9, '#3b2f4a'); R(18, 158, 28, 3, '#4d3d60'); R(20, 160, 24, 6, '#2a2236');
+  if (!Ev.cat) {
+    const br = reduce ? 0 : Math.round((Math.sin(t * 1.3) + 1) * .5);
+    R(23, 157 - br, 16, 5 + br, C.cat); R(36, 155 - br, 6, 5, C.cat); R(37, 153 - br, 1, 2, C.cat); R(40, 153 - br, 1, 2, C.cat);
+    R(38, 157 - br, 1, 1, C.catD); R(40, 157 - br, 1, 1, C.catD); R(21, 160, 6, 2, C.cat);
+    if (!reduce && Math.sin(t * .8) > .6) { R(44, 148 - ((t * 3) % 6), 3, 1, '#8a93a2'); R(46, 147 - ((t * 3) % 6), 1, 1, '#8a93a2'); }
+  }
+  if (S.ups.includes('lights')) { R(0, 139, W, 1, '#2a323b'); for (let i = 0; i < 40; i++) R(4 + i * 8, 139, 2, 2, ['#ff4d6d', '#c6ff3d', '#ffb547', '#39e5ff'][(i + ((T * 2) | 0)) % 4]); }
+}
+function drawCat(c, t) {
+  const x = c.x | 0, y = 158, f = ((t * 12) | 0) % 2, d = c.dir;
+  g.save(); if (d < 0) { g.translate(x * 2, 0); g.scale(-1, 1); }
+  R(x - 8, y - 6, 14, 5, C.cat); R(x + 4, y - 9, 6, 6, C.cat); R(x + 5, y - 11, 1, 2, C.cat); R(x + 8, y - 11, 1, 2, C.cat);
+  R(x + 8, y - 7, 1, 1, C.lime); R(x - 12, y - 9 + f, 4, 1, C.cat); R(x - 9, y - 8, 1, 2, C.cat);
+  R(x - 7 + f * 2, y - 1, 2, 3, C.catD); R(x - 2 - f * 2, y - 1, 2, 3, C.catD); R(x + 2 + f, y - 1, 2, 3, C.catD); R(x + 5 - f, y - 1, 2, 3, C.catD);
+  g.restore();
+}
+function drawParcel(p) { const y = p.y | 0; R(p.x - 9, y - 12, 18, 12, '#b07a4a'); R(p.x - 9, y - 12, 18, 2, '#c98e58'); R(p.x - 1, y - 12, 2, 12, '#e3c48a'); R(p.x - 9, y - 7, 18, 1, '#8a5e38'); R(p.x - 6, y - 10, 4, 2, C.lime); }
+function drawSmoke(s, t) {
+  for (let i = 0; i < 6; i++) {
+    const k = (t * .8 + i / 6) % 1, x = s.x + Math.sin(t * 2 + i) * 3 + i % 3 - 1, y = s.y - k * 18, r = 2 + k * 4;
+    g.fillStyle = `rgba(160,170,180,${(.55 * (1 - k)).toFixed(2)})`; g.fillRect(Math.round(x - r / 2), Math.round(y - r / 2), Math.round(r), Math.round(r));
+  }
+  if (blink(t, 20)) R(s.x - 1, s.y + 1, 2, 2, C.amber);
+}
+const sparks = [];
+function spark(x, y, n, col) { if (reduce) return; for (let i = 0; i < n; i++) sparks.push({ x, y, vx: rand(-45, 45), vy: rand(-70, -15), l: rand(.25, .6), c: col || (Math.random() < .5 ? '#ffffff' : C.amber) }); }
+function drawSparks(dt) {
+  for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.l -= dt; if (p.l <= 0) { sparks.splice(i, 1); continue; } p.vy += 160 * dt; p.x += p.vx * dt; p.y += p.vy * dt; R(p.x, p.y, 1, 1, p.l > .3 ? p.c : C.lime); }
+}
+function render(dt) {
+  T += dt;
+  drawWall(); drawWindow(dt); drawShelf();
+  ['led', 'flush', 'tub', 'cat', 'pad', 'gate', 'shed', 'claw'].forEach(id => { if (S.owned[id]) DRAW[id](T); });
+  if (S.owned.kiosk) DRAW.kiosk(T);
+  drawRack(T); drawDesk(T); drawFloor(T); drawSam(T);
+  if (Ev.smoke) drawSmoke(Ev.smoke, T);
+  if (Ev.parcel) drawParcel(Ev.parcel);
+  if (Ev.cat) drawCat(Ev.cat, T);
+  drawSparks(dt);
+  if (night()) { g.fillStyle = 'rgba(4,6,20,.22)'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(198,255,61,.05)'; g.fillRect(90, 60, 100, 50); }
+  if (frenzyUntil > performance.now()) { g.fillStyle = `rgba(255,77,109,${(.06 + .04 * Math.sin(T * 20)).toFixed(3)})`; g.fillRect(0, 0, W, H); }
+}
+
+/* shop icons reuse the same sprites */
+function iconFor(b) {
+  const [x, y, w, h] = b.box, c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  RT = { ctx: c.getContext('2d'), ox: x, oy: y };
+  try { DRAW[b.id](1.3); } finally { RT = null; }
+  const sc = Math.max(1, Math.min(4, Math.floor(Math.min(46 / w, 34 / h))));
+  c.style.width = w * sc + 'px'; c.style.height = h * sc + 'px';
+  return c;
+}
+
+/* =========================================================
+   random events: smoke, cat zoomies, parcels, good wind, bugs
+   ========================================================= */
+const Ev = { next: 22, smoke: null, cat: null, parcel: null, boat: null, bug: null, ringing: false };
+let frenzyUntil = 0, heat = 0;
+const layer = $('#layer');
+function callout(text, warn) { const d = document.createElement('div'); d.className = 'callout' + (warn ? ' warn' : ''); d.textContent = text; layer.appendChild(d); return d; }
+function placeEl(el, lx, ly) { const r = cv.getBoundingClientRect(), v = view.getBoundingClientRect(); el.style.left = (r.left - v.left + lx / W * r.width) + 'px'; el.style.top = (r.top - v.top + ly / H * r.height) + 'px'; }
+function spawnEvent() {
+  const kinds = ['smoke', 'cat', 'parcel', 'bug']; if (dubHour >= 7 && dubHour < 20) kinds.push('boat', 'boat');
+  const k = pick(kinds);
+  if (k === 'smoke') Ev.smoke = { x: 100, y: 99, life: 9, el: callout('Magic smoke! Save it', true) };
+  if (k === 'cat') Ev.cat = { x: -16, dir: 1, life: 11, el: callout('Zoomies! Catch the cat') };
+  if (k === 'parcel') Ev.parcel = { x: 216, y: -10, vy: 0, life: 13, el: callout('Parcel for Sam') };
+  if (k === 'boat') Ev.boat = { x: 10, life: 14, el: callout('Good wind!') };
+  if (k === 'bug') Ev.bug = { x: 150, y: 80, tx: 140, ty: 76, life: 9, el: callout('Bug! Squash it', true) };
+  Snd.pop();
+}
+function endEvent(k) { const e = Ev[k]; if (e && e.el) e.el.remove(); Ev[k] = null; }
+function updEvents(dt) {
+  Ev.next -= dt;
+  const active = ['smoke', 'cat', 'parcel', 'boat', 'bug'].some(k => Ev[k]);
+  if (Ev.next <= 0 && !active) { spawnEvent(); Ev.next = rand(45, 95); }
+  if (Ev.smoke) { const s = Ev.smoke; s.life -= dt; placeEl(s.el, s.x, s.y - 18); if (s.life <= 0) { endEvent('smoke'); toast('Magic smoke escaped', 'It happens to the best of us.'); } }
+  if (Ev.cat) { const c = Ev.cat; c.life -= dt; c.x += c.dir * 46 * dt; if (c.x > 300) c.dir = -1; placeEl(c.el, c.x + (c.dir > 0 ? 2 : -2), 144); if (c.life <= 0 || (c.dir < 0 && c.x < -20)) endEvent('cat'); }
+  if (Ev.parcel) { const p = Ev.parcel; p.life -= dt; if (p.y < 170) { p.vy += 300 * dt; p.y = Math.min(170, p.y + p.vy * dt); } placeEl(p.el, p.x, p.y - 14); if (p.life <= 0) endEvent('parcel'); }
+  if (Ev.boat) { const b = Ev.boat; b.life -= dt; b.x += 5 * dt; placeEl(b.el, clamp(b.x + 6, 28, 80), 56); if (b.life <= 0 || b.x > 82) endEvent('boat'); }
+  if (Ev.bug) { const b = Ev.bug; b.life -= dt; if (Math.hypot(b.tx - b.x, b.ty - b.y) < 1) { b.tx = rand(122, 172); b.ty = rand(70, 92); } const a = Math.atan2(b.ty - b.y, b.tx - b.x); b.x += Math.cos(a) * 22 * dt; b.y += Math.sin(a) * 22 * dt; placeEl(b.el, b.x, b.y - 5); if (b.life <= 0) endEvent('bug'); }
+}
+function hitEvent(lx, ly) {
+  const near = (x, y, r) => Math.hypot(lx - x, ly - y) < r;
+  if (Ev.smoke && near(Ev.smoke.x, Ev.smoke.y - 6, 16)) {
+    const v = Math.max(E.cps * 90, E.click * 20, 25); earn(v); fly(Ev.smoke.x, Ev.smoke.y - 10, '+' + fmt(v), true);
+    spark(Ev.smoke.x, Ev.smoke.y, 20, C.lime); S.f.smoke = 1; endEvent('smoke'); toast('Board saved', `The magic smoke stays in the chip. +${fmt(v)} flux.`); Snd.ach(); return true;
+  }
+  if (Ev.cat && Math.abs(lx - Ev.cat.x) < 16 && ly > 140 && ly < 166) {
+    addBuff('purr', 'Purr-ductivity x7', 20, 7, 1); S.f.cat = 1; spark(Ev.cat.x, 150, 16, C.lime); fly(Ev.cat.x, 146, 'purr', true);
+    endEvent('cat'); toast('Purr-ductivity', 'Every build makes x7 flux for 20 seconds.'); Snd.ach(); return true;
+  }
+  if (Ev.parcel && Math.abs(lx - Ev.parcel.x) < 14 && ly > Ev.parcel.y - 18 && ly < Ev.parcel.y + 4) {
+    const v = Math.max(E.cps * 300, E.click * 40, 60); earn(v); fly(Ev.parcel.x, Ev.parcel.y - 16, '+' + fmt(v), true);
+    S.f.parcel = 1; spark(Ev.parcel.x, Ev.parcel.y - 8, 24, C.amber); endEvent('parcel');
+    toast('Free hardware!', `A parcel full of dev boards. +${fmt(v)} flux.`); Snd.ach(); return true;
+  }
+  if (Ev.boat && lx > 14 && lx < 86 && ly > 40 && ly < 74) {
+    addBuff('wind', 'Sea breeze: joints x12', 14, 1, 12); S.f.sail = 1; endEvent('boat');
+    toast('Gone sailing', 'Came back inspired: joints are worth x12 for 14 seconds.'); Snd.ach(); return true;
+  }
+  if (Ev.bug && near(Ev.bug.x, Ev.bug.y, 9)) {
+    const v = Math.max(E.cps * 60, E.click * 15, 20); earn(v); fly(Ev.bug.x, Ev.bug.y - 4, '+' + fmt(v), true);
+    S.f.bug = 1; spark(Ev.bug.x, Ev.bug.y, 14, C.red); endEvent('bug'); toast('Bug squashed', `Shipped a fix. +${fmt(v)} flux.`); Snd.ach(); return true;
+  }
+  return false;
+}
+function addBuff(id, name, secs, cps, click) {
+  const now = performance.now(), b = buffs.find(x => x.id === id);
+  if (b) b.until = now + secs * 1000; else buffs.push({ id, name, cps, click, until: now + secs * 1000 });
+  recalc(); paintBuffs();
+}
+const buffsEl = $('#buffs');
+function paintBuffs() {
+  const now = performance.now();
+  for (let i = buffs.length - 1; i >= 0; i--) if (buffs[i].until <= now) buffs.splice(i, 1);
+  const list = buffs.map(b => `${b.name} ${Math.ceil((b.until - now) / 1000)}s`);
+  if (frenzyUntil > now) list.unshift(`Frenzy: joints x3 ${Math.ceil((frenzyUntil - now) / 1000)}s`);
+  const html = list.map(t => `<span class="buff">${t}</span>`).join('');
+  if (buffsEl.innerHTML !== html) buffsEl.innerHTML = html;
+}
+
+/* =========================================================
+   soldering (the click)
+   ========================================================= */
+const view = $('#view'), hint = $('#hint');
+function fly(lx, ly, text, big) {
+  const d = document.createElement('div'); d.className = 'fly' + (big ? ' big' : ''); d.textContent = text;
+  placeEl(d, lx + rand(-6, 6), ly); layer.appendChild(d); setTimeout(() => d.remove(), 950);
+}
+function solder(lx, ly) {
+  if (lx !== undefined && hitEvent(lx, ly)) return;
+  recalc();
+  const v = E.click; earn(v); S.clicks++; S.clickEarned += v;
+  armKick = .09; spark(106, 99, 6); Snd.solder();
+  const fx = lx === undefined ? 102 : lx, fy = ly === undefined ? 92 : ly;
+  fly(fx, fy - 6, '+' + fmt(v));
+  if (frenzyUntil < performance.now()) {
+    heat = Math.min(1, heat + .045);
+    if (heat >= 1) { frenzyUntil = performance.now() + 8000; heat = 0; S.f.frenzy = 1; toast('Soldering frenzy', 'The iron is glowing. Joints are worth x3 for 8 seconds.'); spark(106, 99, 30, C.red); Snd.ach(); recalc(); }
+  }
+  if (!hint.hidden && S.clicks >= 3) hint.hidden = true;
+}
+function toLocal(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+view.addEventListener('pointerdown', e => { if (e.button !== 0) return; Snd.ensure(); const [lx, ly] = toLocal(e); solder(lx, ly); });
+view.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); solder(); } });
+addEventListener('keydown', e => { if (e.key === ' ' && e.target === document.body) { e.preventDefault(); solder(); } });
+
+/* =========================================================
+   shop UI
+   ========================================================= */
+let qty = '1', tab = 'builds';
+const pBuilds = $('#p-builds'), pUps = $('#p-ups'), pStats = $('#p-stats'), qtyEl = $('#qty');
+const rows = {};
+BUILDS.forEach(b => {
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'item';
+  btn.innerHTML = `<span class="ic"></span><span><div class="nm"></div><div class="ds"></div><div class="cs"></div></span><span class="ow">0</span>`;
+  btn.querySelector('.ic').appendChild(iconFor(b));
+  btn.addEventListener('click', () => buyBuild(b));
+  pBuilds.appendChild(btn);
+  rows[b.id] = { btn, nm: btn.querySelector('.nm'), ds: btn.querySelector('.ds'), cs: btn.querySelector('.cs'), ow: btn.querySelector('.ow') };
+});
+function buyBuild(b) {
+  Snd.ensure();
+  const n = qty === 'max' ? Math.max(1, maxAfford(b)) : +qty, c = costOf(b, n);
+  if (c > S.bank) { Snd.deny(); return; }
+  S.bank -= c; S.owned[b.id] += n; recalc(); Snd.buy();
+  const [x, y, w, h] = b.box; spark(x + w / 2, y + h / 2, 18, C.lime); fly(x + w / 2, y, b.name.split(' ')[0] + (n > 1 ? ' x' + n : ''), true);
+  paintShop(true); save();
+}
+function paintBuilds() {
+  BUILDS.forEach((b, i) => {
+    const r = rows[b.id], o = S.owned[b.id];
+    const seen = i === 0 || o > 0 || S.all >= b.cost * .4;
+    const prev = BUILDS[i - 1];
+    r.btn.hidden = !seen && !(prev && (S.owned[prev.id] > 0 || S.all >= prev.cost * .4));
+    const n = qty === 'max' ? Math.max(1, maxAfford(b)) : +qty, c = costOf(b, n);
+    r.btn.classList.toggle('mystery', !seen);
+    r.btn.classList.toggle('poor', c > S.bank);
+    const nm = seen ? b.name : '???', ds = seen ? `${b.desc} ${fmt(b.cps * E.bm[b.id] * E.gm * (1 + S.fw * .02))}/s each.` : 'Keep soldering to find out.';
+    if (r.nm.textContent !== nm) r.nm.textContent = nm;
+    if (r.ds.textContent !== ds) r.ds.textContent = ds;
+    const cs = `${fmt(c)} flux${n > 1 ? ` for ${n}` : ''}`;
+    if (r.cs.textContent !== cs) r.cs.textContent = cs;
+    if (r.ow.textContent !== String(o)) r.ow.textContent = o;
+  });
+}
+function availUps() { return UPGRADES.filter(u => !S.ups.includes(u.id) && u.req(S)).sort((a, b) => a.cost - b.cost); }
+let upSig = '';
+function paintUps(force) {
+  const av = availUps(), sig = av.map(u => u.id + (u.cost <= S.bank ? 1 : 0)).join();
+  $('#upcount').textContent = av.filter(u => u.cost <= S.bank).length || '';
+  if (!force && sig === upSig) return; upSig = sig;
+  if (!av.length) { pUps.innerHTML = '<div class="empty">No upgrades right now. Buy more builds and solder more joints to unlock the next ones.</div>'; return; }
+  pUps.innerHTML = '<div class="ugrid"></div>';
+  const grid = pUps.firstChild;
+  av.forEach(u => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'up' + (u.cost > S.bank ? ' poor' : '');
+    b.innerHTML = '<b></b><span></span><i></i>';
+    b.querySelector('b').textContent = u.name; b.querySelector('span').textContent = u.desc; b.querySelector('i').textContent = fmt(u.cost) + ' flux';
+    b.addEventListener('click', () => { Snd.ensure(); if (u.cost > S.bank || S.ups.includes(u.id)) { Snd.deny(); return; } S.bank -= u.cost; S.ups.push(u.id); recalc(); Snd.buy(); toast(u.name, u.desc); paintShop(true); save(); });
+    grid.appendChild(b);
+  });
+}
+function fwGain() { return Math.max(0, Math.floor(Math.cbrt(S.all / 1e9)) - S.fw); }
+function paintStats() {
+  const got = new Set(S.ach), g2 = fwGain();
+  pStats.innerHTML = `
+    <dl class="stats">
+      <dt>Flux in the bank</dt><dd>${fmt(S.bank)}</dd>
+      <dt>Earned this firmware</dt><dd>${fmt(S.run)}</dd>
+      <dt>Earned all time</dt><dd>${fmt(S.all)}</dd>
+      <dt>Flux per second</dt><dd>${fmt(E.cps)}</dd>
+      <dt>Best flux per second</dt><dd>${fmt(S.best)}</dd>
+      <dt>Joints soldered</dt><dd>${S.clicks.toLocaleString('en-IE')}</dd>
+      <dt>Flux from joints</dt><dd>${fmt(S.clickEarned)}</dd>
+      <dt>Builds owned</dt><dd>${totalOwned(S)}</dd>
+      <dt>Time in the lab</dt><dd>${dur(S.played)}</dd>
+      <dt>Firmware</dt><dd>v${S.fw} (+${S.fw * 2}% everything)</dd>
+    </dl>
+    <p class="sh">Reflash firmware</p>
+    <div class="pbox">Wipe the lab and start again with better firmware. Each version adds <strong>+2% to everything</strong>, forever. ${g2 > 0 ? `Reflashing now gives <strong>+${g2} version${g2 > 1 ? 's' : ''}</strong>.` : `Earn ${fmt(Math.pow(S.fw + 1, 3) * 1e9)} flux in total to unlock the next version.`}
+      <div><button class="btn primary" type="button" id="reflash" ${g2 > 0 ? '' : 'disabled'}>Reflash to v${S.fw + Math.max(1, g2)}</button></div></div>
+    <p class="sh">Achievements ${got.size}/${ACH.length}</p>
+    <div class="achs">${ACH.map(([id, n, d]) => `<div class="ach${got.has(id) ? ' got' : ''}"><b>${got.has(id) ? n : '???'}</b>${d}</div>`).join('')}</div>
+    <p class="sh">Save</p>
+    <div class="pbox">Progress saves automatically in this browser. Clearing your browser data wipes it.<div><button class="btn danger" type="button" id="wipe">Delete my save</button></div></div>`;
+  const rf = $('#reflash'); if (rf) rf.addEventListener('click', confirmReflash);
+  $('#wipe').addEventListener('click', confirmWipe);
+}
+function paintShop(force) { recalc(); paintBuilds(); paintUps(force); if (tab === 'stats' && force) paintStats(); }
+qtyEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qty = b.dataset.q; qtyEl.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintBuilds(); });
+const TABS = { builds: pBuilds, ups: pUps, stats: pStats };
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  tab = t.id.slice(2);
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  Object.entries(TABS).forEach(([k, el]) => { el.hidden = k !== tab; });
+  qtyEl.hidden = tab !== 'builds';
+  if (tab === 'stats') paintStats(); if (tab === 'ups') paintUps(true);
+}));
+
+/* =========================================================
+   modal, toasts, achievements, prestige
+   ========================================================= */
+const modal = $('#modal');
+function ask(title, html, actions) {
+  $('#mh').textContent = title; $('#mb').innerHTML = html; const a = $('#ma'); a.innerHTML = '';
+  actions.forEach(([label, cls, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', () => { modal.hidden = true; if (fn) fn(); }); a.appendChild(b); });
+  modal.hidden = false; a.lastChild.focus();
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) modal.hidden = true; });
+function confirmReflash() {
+  const g2 = fwGain(); if (g2 < 1) return;
+  ask('Reflash firmware?', `<p>The bank, every build and every upgrade go back to zero.</p><p>You keep your achievements and get <b>v${S.fw + g2}</b>: +${(S.fw + g2) * 2}% to everything, forever.</p>`,
+    [['Keep building', '', null], ['Reflash', 'primary', () => {
+      const keep = { all: S.all, fw: S.fw + g2, ach: S.ach, f: S.f, clicks: S.clicks, clickEarned: S.clickEarned, start: S.start, best: S.best, played: S.played, snd: S.snd };
+      S = Object.assign(fresh(), keep); S.runStart = Date.now(); buffs.length = 0; frenzyUntil = 0; heat = 0;
+      recalc(); paintShop(true); paintStats(); save(); toast('Reflashed', `Firmware v${S.fw} is live. Everything earns +${S.fw * 2}%.`); Snd.ach();
+    }]]);
+}
+function confirmWipe() {
+  ask('Delete your save?', '<p>This wipes everything, achievements and firmware included. It cannot be undone.</p>',
+    [['Keep it', '', null], ['Delete save', 'danger', () => { store.del(SAVE_KEY); S = fresh(); buffs.length = 0; recalc(); paintShop(true); paintStats(); paintSnd(); hint.hidden = false; save(); }]]);
+}
+const toastsEl = $('#toasts');
+function toast(title, text) {
+  const d = document.createElement('div'); d.className = 'toast';
+  const b = document.createElement('b'); b.textContent = title; d.appendChild(b); d.appendChild(document.createTextNode(text));
+  toastsEl.appendChild(d); while (toastsEl.children.length > 3) toastsEl.firstChild.remove();
+  setTimeout(() => d.remove(), 4100);
+}
+function checkAch() {
+  ACH.forEach(([id, name, desc, test]) => { if (!S.ach.includes(id) && test(S)) { S.ach.push(id); toast('Achievement: ' + name, desc); Snd.ach(); if (tab === 'stats') paintStats(); } });
+}
+let newsI = 0;
+const tickerEl = $('#ticker');
+function news() { const pool = NEWS.filter(([c]) => c(S)).map(n => n[1]); newsI = (newsI + 1) % pool.length; tickerEl.textContent = pool[newsI]; }
+
+/* =========================================================
+   layout: keep the pixels crisp
+   ========================================================= */
+function fit() {
+  const r = view.getBoundingClientRect();
+  let s = Math.min(r.width / W, r.height / H);
+  if (s >= 2) s = Math.floor(s);
+  cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
+}
+new ResizeObserver(fit).observe(view);
+
+/* =========================================================
+   main loop
+   ========================================================= */
+const bankEl = $('#bank'), cpsEl = $('#cps'), heatEl = $('#heat'), heatBar = $('#heatbar'), clickEl = $('#clickv'), heatL = $('#heatl');
+let last = performance.now(), acc = 0, accSave = 0, accNews = 0, accWeather = 0, accStats = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  recalc();
+  earn(E.cps * dt); S.played += dt; if (E.cps > S.best) S.best = E.cps;
+  armKick = Math.max(0, armKick - dt);
+  if (frenzyUntil < now) heat = Math.max(0, heat - dt * .12);
+  updEvents(dt);
+  render(dt);
+  acc += dt; accSave += dt; accNews += dt; accWeather += dt;
+  if (acc > .15) {
+    acc = 0;
+    bankEl.textContent = fmt(S.bank); cpsEl.textContent = fmt(E.cps);
+    clickEl.textContent = '+' + fmt(E.click) + ' / joint';
+    const fr = frenzyUntil > now; heatEl.classList.toggle('frenzy', fr); heatL.textContent = fr ? 'FRENZY' : 'Iron heat';
+    heatBar.style.width = (fr ? (frenzyUntil - now) / 80 : heat * 100).toFixed(1) + '%';
+    paintBuilds(); paintUps(false); paintBuffs(); checkAch();
+    document.title = `${fmt(S.bank)} flux · Sam's Lab`;
+  }
+  accStats += dt; if (accStats > 1) { accStats = 0; if (tab === 'stats' && !pStats.contains(document.activeElement)) paintStats(); }
+  if (accSave > 5) { accSave = 0; save(); }
+  if (accNews > 9) { accNews = 0; news(); }
+  if (accWeather > 120) { accWeather = 0; weather = new Date().getMonth() === 11 && Math.random() < .3 ? 'snow' : Math.random() < .4 ? 'rain' : 'clear'; }
+}
+addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('pagehide', save);
+
+/* =========================================================
+   start
+   ========================================================= */
+const away = load();
+weather = new Date().getMonth() === 11 && Math.random() < .3 ? 'snow' : Math.random() < .4 ? 'rain' : 'clear';
+recalc(); paintSnd(); paintShop(true); news(); fit();
+if (S.clicks >= 3) hint.hidden = true;
+if (away && away > 60 && E.cps > 0) {
+  const secs = Math.min(away, 8 * 3600), v = E.cps * secs * .5;
+  earn(v);
+  ask('While you were away', `<p>The lab kept running for <b>${dur(secs)}</b>${away > 8 * 3600 ? ' (it caps at 8 hours)' : ''} and made <b>${fmt(v)} flux</b> at half speed.</p>`, [['Back to the bench', 'primary', null]]);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
